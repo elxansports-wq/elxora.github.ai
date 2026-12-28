@@ -5,12 +5,14 @@ const MODEL = "@cf/meta/llama-3.1-8b-instruct-fp8";
 export default {
   async fetch(request, env) {
     const origin = request.headers.get("Origin");
+    // Google Sites'a gömülü kod googleusercontent.com adresinden çalışır
+    const ok = origin === SITE || (origin || "").endsWith(".googleusercontent.com");
     const cors = {
-      "Access-Control-Allow-Origin": SITE,
+      "Access-Control-Allow-Origin": origin || SITE,
       "Access-Control-Allow-Headers": "Content-Type",
       "Access-Control-Allow-Methods": "POST, OPTIONS",
     };
-    if (origin !== SITE) return new Response("Yasak", { status: 403 });
+    if (!ok) return new Response("Yasak", { status: 403 });
     if (request.method === "OPTIONS") return new Response(null, { headers: cors });
     if (request.method !== "POST") return new Response("POST gerekli", { status: 405, headers: cors });
     try {
