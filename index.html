@@ -4,6 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Elxora · Bedava ve indirimdeki oyunlar</title>
+<link rel="icon" type="image/png" sizes="192x192" href="favicon.png">
+<link rel="apple-touch-icon" href="favicon.png">
 <meta name="description" content="Steam ve Epic Games’teki ücretsiz ve indirimli oyunlar, takvim, topluluk ve Elxo oyun asistanı.">
 <style>
 /* ===== 1. TOKENLAR ===== */
@@ -95,6 +97,18 @@ details>summary{min-height:44px;cursor:pointer;font-weight:700;display:flex;alig
 #toast{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom));transform:translateX(-50%);background:var(--card);border:1px solid var(--p);border-radius:10px;padding:10px 16px;z-index:50;width:max-content;max-width:90vw}
 dialog{background:var(--pan);color:var(--ink);border:1px solid var(--line);border-radius:var(--r);width:min(420px,92vw)}dialog::backdrop{background:#000a}
 @media(prefers-reduced-motion:reduce){*{animation:none!important}}
+@media(max-width:700px){
+nav#nav{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;overflow:visible}
+nav#nav a{white-space:normal;min-width:0;justify-content:center;text-align:center;line-height:1.15;font-size:12px;padding:4px 2px;min-height:44px}
+[data-chip]{font-size:13px;padding:6px 10px;min-height:40px}
+*:has(>[data-chip]){display:flex;flex-wrap:wrap;gap:6px;overflow:visible;justify-content:center}
+}
+.yb header{border-bottom:0}.yb header::after{content:"";display:block;height:10px;margin:0 -16px;background:radial-gradient(circle at 7px 5px,#ff5c6c 4px,#0000 5px) 0 0/56px 10px,radial-gradient(circle at 21px 5px,#ffd166 4px,#0000 5px) 0 0/56px 10px,radial-gradient(circle at 35px 5px,#4ade80 4px,#0000 5px) 0 0/56px 10px,radial-gradient(circle at 49px 5px,#60a5fa 4px,#0000 5px) 0 0/56px 10px;animation:isik 1.6s ease-in-out infinite alternate}
+@keyframes isik{to{opacity:.4}}
+.kutlama{text-align:center;margin:10px 16px 0;padding:8px;border:1px dashed #ffd166;border-radius:12px;font-weight:700}
+.kar{position:fixed;top:-20px;z-index:50;pointer-events:none;color:#fff;opacity:.55;animation:yag linear infinite}
+@keyframes yag{to{transform:translate(30px,105vh) rotate(360deg)}}
+@media(prefers-reduced-motion:reduce){.kar{display:none}}
 </style>
 </head>
 <body>
@@ -183,7 +197,7 @@ function card(d){
  <div class="row between"><b>${esc(d.name)}</b>${d.pct?`<span class="tag g">👍 %${esc(d.pct)}</span>`:""}</div>
  <div class="row between"><span class="mute">${logo(d.store)}${esc(d.store)}</span><span>${d.old?`${off(d)?`<s>${money(d.old,d.cur)}</s> `:""}<span class="price">${free?"BEDAVA":money(d.new,d.cur)}</span>`:`<span class="${free?"price":"mute"}">${free?"BEDAVA":"Fiyat mağazada"}</span>`}</span></div>
  <div class="row">${tags.map(([c,t])=>`<span class="tag ${c}">${esc(t)}</span>`).join("")}</div>
- ${off(d)?`<span class="mute">Bitiş: ${date(d.ends)}</span>`:""}
+ ${off(d)&&d.ends?`<span class="mute">Bitiş: ${date(d.ends)}</span>`:""}
  <div class="btns"><a class="btn ${free?"green":""}" href="${web(d.url)}" target="_blank" rel="noopener">Mağazaya Git</a><button data-follow="${esc(d.name)}" aria-pressed="${followed}" aria-label="${esc(d.name)} takip et">${followed?"★":"☆"}</button></div>
  </div></article>`;
 }
@@ -213,12 +227,32 @@ function suggest(){
 function oyunlar(){
  loadCatalog().then(()=>{if(page()=="oyunlar")list()});
  return `<h1>Tüm Steam oyunları</h1><div class="search" style="margin-top:12px"><div class="field"><input id="kq" aria-label="Tüm oyunlarda ara" placeholder="Oyun adı yaz…" value="${esc(S.kq||"")}"></div></div><p class="mute" id="ks" aria-live="polite">Liste yükleniyor…</p><div class="grid" id="kl"></div><button class="wide" data-more hidden>Daha fazla göster</button>`}
+const FIYAT={};
+/* Yalnızca ekrandaki oyunlar sorulur. worker.js varsa TR fiyatı, yoksa CheapShark (ABD) */
+async function fiyatlar(ids){
+ ids=ids.filter(i=>!(i in FIYAT));
+ if(!ids.length)return;
+ ids.forEach(i=>FIYAT[i]=null);
+ try{
+  if(SEARCH_URL){const r=await fetch(SEARCH_URL+"?ids="+ids.join(","));if(!r.ok)throw 0;Object.assign(FIYAT,await r.json())}
+  else{const r=await fetch(CS+"deals?storeID=1&pageSize=60&steamAppID="+ids.join(","));if(!r.ok)throw 0;
+   for(const x of await r.json())FIYAT[x.steamAppID]={cur:"USD",old:+x.normalPrice,new:+x.salePrice}}
+  if(page()=="oyunlar")list();
+ }catch(e){ids.forEach(i=>delete FIYAT[i]);toast("Fiyatlar alınamadı, biraz sonra tekrar dene.")}
+}
+function kart(g){
+ const id=Number(g[3]),p=FIYAT[id],o={name:g[0],store:"Steam",deal:g[2]=="F"?"free":"",url:"https://store.steampowered.com/app/"+id,img:cdn(id)};
+ if(p){Object.assign(o,p);if(p.old>p.new)o.deal=p.new?"-"+Math.round(100-100*p.new/p.old)+"%":"free";else if(!p.old)o.deal="free"}
+ return card(o);
+}
 function list(){
  if(!$("#kl"))return;
  if(!S.games){$("#ks").textContent="";$("#kl").innerHTML='<div class="box">Oyun listesi yüklenemedi. Test için games.json dosyasını seç:<br><br><input type="file" id="kf" accept=".json"></div>';return}
  const q=low((S.kq||"").trim()),l=q?S.games.filter(g=>low(g[0]).includes(q)):S.games,n=S.kn||24;
  $("#ks").textContent=l.length.toLocaleString("tr")+" oyun";
- $("#kl").innerHTML=l.slice(0,n).map(g=>card({name:g[0],store:"Steam",deal:g[2]=="F"?"free":"",url:"https://store.steampowered.com/app/"+Number(g[3]),img:cdn(Number(g[3]))})).join("");
+ const g=l.slice(0,n);
+ $("#kl").innerHTML=g.map(kart).join("");
+ fiyatlar(g.map(x=>Number(x[3])).slice(-48));
  $("[data-more]").hidden=l.length<=n;
 }
 
@@ -447,6 +481,17 @@ addEventListener("hashchange",()=>{render();scrollTo(0,0)});
 setInterval(tick,30000);render();
 const loadDeals=()=>fetch("deals.json",{cache:"no-store"}).then(r=>r.ok?r.json():null).then(j=>{if(j?.items?.length){S.deals=j.items;S.next=j.next;S.updated=j.updated;S.demo=false}}).catch(()=>{}).finally(()=>{S.loading=false;if(page()=="firsat")results();else if(page()=="takvim")render()});
 loadDeals();setInterval(loadDeals,600000);
+</script>
+<script>
+/* Yılbaşı teması: 15 Aralık - 10 Ocak arasında kendiliğinden açılır */
+(()=>{const n=new Date(),m=n.getMonth(),g=n.getDate();
+if(!((m==11&&g>=15)||(m==0&&g<=10)))return;
+document.body.classList.add("yb");
+const k=document.createElement("p");k.className="kutlama";k.textContent="🎄 Mutlu Yıllar! Yeni yıl, yeni oyunlar 🎁";
+document.querySelector("header").after(k);
+for(let i=0;i<24;i++){const f=document.createElement("span");f.className="kar";f.textContent="❄";f.setAttribute("aria-hidden","true");
+f.style.cssText=`left:${Math.random()*96}%;font-size:${8+Math.random()*12}px;animation-duration:${8+Math.random()*10}s;animation-delay:-${Math.random()*18}s`;
+document.body.append(f)}})();
 </script>
 </body>
 </html>
