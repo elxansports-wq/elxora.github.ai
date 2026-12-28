@@ -1,6 +1,6 @@
 // Siteni yayınlayınca adresini buraya yaz (sonunda / olmadan)
 const SITE = "https://kullaniciadin.github.io";
-const MODEL = "@cf/meta/llama-3.1-8b-instruct-fp8";
+const MODEL = "@cf/meta/llama-3.3-70b-instruct-fp8-fast";
 
 export default {
   async fetch(request, env) {
