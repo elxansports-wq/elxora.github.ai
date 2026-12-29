@@ -148,7 +148,7 @@ const LOGO={"Steam":"https://store.steampowered.com/favicon.ico","Epic Games":"h
 const logo=s=>LOGO[s]?`<img class="st" src="${LOGO[s]}" alt="" onerror="this.remove()">`:"";
 const fmt=(n,c)=>new Intl.NumberFormat("tr-TR",{style:"currency",currency:c}).format(n);
 let KUR=0;
-const money=(n,c="USD")=>fmt(n,c)+(c=="USD"&&KUR&&n>0?` (≈ ${fmt(n*KUR,"TRY")})`:"");
+const money=(n,c="USD")=>c=="USD"&&KUR&&n>0&&localStorage.elx_cur!="USD"?fmt(n*KUR,"TRY"):fmt(n,c);
 const cdn=id=>"https://cdn.cloudflare.steamstatic.com/steam/apps/"+id+"/header.jpg";
 
 const CATS=["Tümü","İndirim Avcıları","Türkçe Yama & Dil","Co-op Arkadaş Ara","Haftanın En İyi Fırsatları","Genel Sohbet & Tavsiye"];
@@ -604,5 +604,85 @@ for(let i=0;i<24;i++){const f=document.createElement("span");f.className="kar";f
 f.style.cssText=`left:${Math.random()*96}%;font-size:${8+Math.random()*12}px;animation-duration:${8+Math.random()*10}s;animation-delay:-${Math.random()*18}s`;
 document.body.append(f)}})();
 </script>
+<style>
+.acts [data-cur]{min-width:52px}.kutu{display:flex;gap:8px}.kutu div{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:8px 12px;text-align:center;font-size:12px}.kutu b{display:block;font-size:30px}
+.iki{display:grid;gap:14px}@media(min-width:1000px){.iki{grid-template-columns:minmax(0,1fr) 340px}.asis.yeni{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.asis.yeni{grid-template-columns:minmax(0,1fr)}@media(min-width:1000px){.asis.yeni{grid-template-columns:repeat(2,minmax(0,1fr))}}.asis.yeni>aside:first-child{grid-column:1/-1}
+.gunler{display:grid;gap:8px;grid-template-columns:repeat(auto-fill,minmax(180px,1fr))}.bugun{border-color:var(--p)}
+.mor{border-color:var(--p)}.mor,.hero2{background:linear-gradient(90deg,#8b5cf633,var(--pan))}
+</style>
+<script>
+(()=>{
+const oku_=(k)=>store.get(k,[]);
+const slug=n=>low(n).replace(/[^a-z0-9çğıöşü]+/g,"-").replace(/^-|-$/g,"");
+const dlc=d=>d.dlc||/\b(dlc|pack|paket|season pass|expansion|soundtrack)\b/i.test(d.name);
+const ornek='<span class="tag w">Örnek</span>';
+/* Kart: ANA OYUN / DLC ve İndirime Girdi */
+const kartEski=card;
+card=d=>kartEski(d).replace('<div class="in">',`<div class="in"><div class="row"><span class="tag">${dlc(d)?"DLC / PAKET":"ANA OYUN"}</span>${off(d)&&off(d)<100?'<span class="tag w">İndirime Girdi 🔥</span>':""}</div>`);
+CHIPS["DLC & Paketler"]=dlc;CHIPS["Takip Listem ⭐"]=d=>S.follow.includes(d.name);
+/* Bütçe sihirbazı */
+S.butce=10;S.oneri=[];
+const usd=d=>off(d)==100?0:d.cur=="TRY"&&KUR?d.new/KUR:+d.new;
+const sepetKutu=()=>`<div class="box stack"><div class="row between"><b>🛒 Bütçe Sihirbazı</b><span><b id="bt">$${S.butce}${KUR?" / "+tl(Math.round(S.butce*KUR)):""}</b></span></div><input type="range" id="bs" min="5" max="60" step="5" value="${S.butce}" aria-label="Sepet bütçesi"><button class="ai" data-oner>Sepet Öner →</button>${S.oneri.length?S.oneri.map(d=>`<div class="row between"><a href="${web(d.url)}" target="_blank" rel="noopener">${esc(d.name)}</a><b>${money(d.new,d.cur)}</b></div>`).join(""):""}</div>`;
+const firsatEski=PAGES.firsat;
+PAGES.firsat=()=>firsatEski().replace('<div class="box hero">',sepetKutu()+'<div class="box hero">');
+/* Detay çekmecesi: paylaşım kartı, topluluk onayı, adres */
+const cekEski=cekmece;
+cekmece=ad=>{cekEski(ad);const d=KART.get(ad);if(!d)return;
+ $("#cek").firstElementChild.insertAdjacentHTML("afterend",`<div class="box stack">${d.img?`<img src="${web(d.img)}" alt="" style="width:100%;border-radius:8px">`:""}<span class="mute">elxora.site/#oyun/${esc(slug(d.name))}</span><b>${esc(d.name)} • ${off(d)==100?"Bedava":d.new?money(d.new,d.cur):"Mağazada"}</b><button data-pay="${esc(d.name)}">🔗 Paylaş</button></div><div class="box">👥 Topluluk onayı: <span class="mute">henüz onay yok</span></div>`);
+ history.replaceState(0,"","#oyun/"+slug(d.name))};
+/* Asistan */
+const elxoEski=PAGES.elxo;
+PAGES.elxo=()=>{const son=[...S.chat].reverse().find(m=>m.cards?.length),l=son?.cards||live().slice(0,3),sp=oku_("sepet");
+ const skor=d=>Math.min(99,60+Math.round(off(d)/4)+(d.tr?8:0)+(d.coop?5:0));
+ return elxoEski().replace('class="asis"','class="asis yeni"')
+ .replace('<form class="composer"',`<div class="strip">${["10$ altı co-op","Düşük sistem hikayeli","Türkçe yama & dil","Tarihi dip fırsatları","Epic bedava oyunlar"].map(c=>`<button data-cmd="${c}">${c}</button>`).join("")}</div><form class="composer"`)
+ .replace(/<\/div>$/,`<section class="stack"><h2>🤖 Elxo Önerileri</h2>${l.map(d=>`<div class="box stack">${d.img?`<img src="${web(d.img)}" alt="" style="width:100%;border-radius:8px">`:""}<div class="row between"><b>${esc(d.name)}</b><span class="price">${off(d)==100?"BEDAVA":d.new?money(d.new,d.cur):"Mağazada"}</span></div><div class="row"><span class="tag g">%${skor(d)} eşleşme</span>${off(d)?`<span class="tag">-%${off(d)}</span>`:""}</div><span class="mute">💡 Neden: ${[off(d)&&"%"+off(d)+" indirimde",d.tr&&"Türkçe dil desteği",d.coop&&"arkadaşla oynanır",d.low&&"tarihi dip"].filter(Boolean).join(", ")||"güncel fırsat"}.</span><div class="row"><a class="btn" href="${web(d.url)}" target="_blank" rel="noopener">Mağazaya Git</a><button class="ai" data-sepet="${esc(d.name)}">${sp.includes(d.name)?"✓ Sepette":"Sepete Ekle 🛒"}</button></div></div>`).join("")||'<div class="box">Fırsatlar yükleniyor…</div>'}<span class="mute">Sepetinde ${sp.length} oyun</span></section></div>`)};
+/* Takvim */
+S.tv="7";S.tk="";S.ucretsiz=false;
+PAGES.takvim=()=>{const n=sonraki(),ev=events(),simdi=Date.now();
+ INDIRIMLER.forEach(x=>{ev.push({t:new Date(x.s),n:x.n+" bitiyor",k:x.k});if(Date.parse(x.b)>simdi)ev.push({t:new Date(x.b),n:x.n+" başlıyor",k:x.k})});
+ const f=ev.filter(e=>e.t>=new Date().setHours(0,0,0,0)&&(!S.ucretsiz||/bedava/i.test(e.n))&&(!S.tk||e.k==S.tk)).sort((a,b)=>a.t-b.t);
+ const gun=(i)=>{const d=new Date();d.setDate(d.getDate()+i);const l=f.filter(e=>same(e.t,d));return `<div class="box stack ${i?"":"bugun"}"><b>${i?"":"Bugün • "}${d.toLocaleDateString("tr",{day:"numeric",month:"long",weekday:"long"})}</b>${l.map(item).join("")||'<span class="mute">Etkinlik yok</span>'}</div>`};
+ return `<div class="box mor stack"><h1>🎁 Epic Games Haftalık Ücretsiz Gizemli Oyun</h1><span class="mute">${esc(n.name)} • ${date(n.starts)} ${n.tahmini?"(tahmini)":""}</span><div class="kutu" data-geri="${esc(n.starts)}"></div><div class="row"><button class="ai" data-rem="Epic ücretsiz oyun" data-at="${esc(n.starts)}">🔔 Alarm Kur</button><button class="blue" data-ics="${esc(n.starts)}">📅 Takvime Ekle</button><label class="check"><input type="checkbox" id="uc" ${S.ucretsiz?"checked":""}>Sadece ücretsizler</label></div></div>
+ <div class="iki" style="margin-top:14px"><section class="box stack"><h2>Etkinlik & İndirim Takvimi</h2><div class="row">${[["7","7 Günlük Zaman Tüneli"],["30","Aylık Görünüm"],["L","Liste Görünümü"]].map(([k,t])=>`<button data-tv="${k}" aria-pressed="${S.tv==k}">${t}</button>`).join("")}</div><div class="row">${[["","Hepsi"],["epic","Epic"],["steam","Steam"]].map(([k,t])=>`<button data-tk="${k}" aria-pressed="${S.tk==k}">${t}</button>`).join("")}</div>${S.tv=="L"?f.map(item).join(""):`<div class="gunler">${[...Array(+S.tv).keys()].map(gun).join("")}</div>`}</section>
+ <aside class="stack"><div class="box stack"><h3>Yaklaşan Mevsimsel İndirimler</h3>${INDIRIMLER.filter(x=>Date.parse(x.s)>simdi).map(x=>`<div><b>${x.n}</b><br><span class="mute">${date(x.b)} – ${date(x.s)}${x.tahmini?" (tahmini)":""}</span></div>`).join("")}</div><div class="box stack"><h3>Takip Ettiklerim & Alarmlarım ⭐</h3>${S.follow.map(x=>`<span>${esc(x)}</span>`).join("")||'<span class="mute">Kartlardaki ☆ ile ekle.</span>'}<button data-profile>Alarmları Yönet ⚙</button></div><div class="box stack"><h3>Telegram Bildirimleri</h3><button class="blue" data-tg>Kanala Katıl</button></div></aside></div>`};
+/* Topluluk */
+const FL=["Tümü","Doğrulanmış Dip","Fiyat Bugu","Co-op İlanı","Rehber & Yama"];
+const O=[["Umut_Gamer99","Doğrulanmış Dip","Hogwarts Legacy Deluxe Edition Steam’de tarihi dip fiyat! ₺129,90",342,58],["SiberAvcı","Fiyat Bugu","Cyberpunk 2077 + DLC paketi yanlış fiyatlandırılmış olabilir",512,94],["Melis_Coop","Co-op İlanı","Phasmophobia 4 kişilik ekip arıyoruz, akşam 21.00",45,16],["YamaDostu","Rehber & Yama","Red Dead Redemption 2 güncel Türkçe yama ve kurulum rehberi",120,21]].map(([u,c,x,v,cm],i)=>({id:-i-1,u,c,x,v,cm,h:i+1,demo:1}));
+S.ara="";
+PAGES.topluluk=()=>{const v=p=>p.v+(S.votes[p.id]||0);const l=[...S.posts,...O].filter(p=>(S.cat=="Tümü"||p.c==S.cat)&&low(p.x).includes(low(S.ara))).sort((a,b)=>S.sort=="En Yeni"?a.h-b.h:v(b)-v(a));
+ return `<h1>Topluluk Fırsatları & Paylaşımları</h1><div class="row" style="margin:10px 0">${["Popüler","En Yeni"].map(s=>`<button data-sort="${s}" aria-pressed="${S.sort==s}">${s}</button>`).join("")}${FL.map(c=>`<button data-cat="${c}" aria-pressed="${S.cat==c}">${c}</button>`).join("")}<input id="ta" placeholder="Toplulukta ara (Enter)" value="${esc(S.ara)}"></div><div class="iki"><section class="stack"><form class="row" id="pf"><input id="pt" maxlength="280" placeholder="Yeni fırsat paylaş…" style="flex:1"><button class="ai">＋ Paylaş</button></form>${l.map(p=>`<article class="box post"><div class="row mute">${esc(p.u)} <span class="tag">${esc(p.c)}</span>${p.demo?ornek:""}</div><p>${esc(p.x)}</p><div class="row"><button data-vote="${p.id}" aria-pressed="${!!S.votes[p.id]}">▲ ${v(p)}</button><button data-soon>💬 ${p.cm} Yorum</button><button data-pay="">Paylaş</button><button data-save="${p.id}" aria-pressed="${S.saved.includes(p.id)}">☆ Kaydet</button></div></article>`).join("")||'<div class="box">Paylaşım yok.</div>'}</section>
+ <aside class="stack"><div class="box mor stack"><h3>Telegram & Discord Fırsat Odası</h3><button class="blue" data-tg>Telegram Kanalına Katıl →</button><button data-dc>Discord Sunucusuna Katıl</button></div><div class="box stack"><h3>🏆 Haftanın Fırsat Avcıları ${ornek}</h3>${[["SiberAvcı",1420],["Umut_Gamer99",1150],["OyunDede",980],["Ece_İndirim",840],["Volkan_X",710]].map(([u,p],i)=>`<div class="row between"><span>${i+1}. ${u}</span><span>${p} puan</span></div>`).join("")}</div><div class="box stack"><h3>📣 En İyi Yılbaşı İndirimini Bul! ${ornek}</h3><span class="mute">En iyi fırsatı paylaş. Sahte link yasak, platform ve mağaza bağlantısı ekle.</span></div></aside></div>`};
+addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;const d=b.dataset;
+ if("cur" in d){localStorage.elx_cur=localStorage.elx_cur=="USD"?"TRY":"USD";etiket();render()}
+ if("oner" in d){let k=S.butce;S.oneri=live().filter(x=>x.new!=null&&off(x)<100).sort((a,c)=>off(c)-off(a)).filter(x=>usd(x)<=k&&(k-=usd(x),1)).slice(0,5);if(!S.oneri.length)toast("Bu bütçeye uyan oyun yok.");render()}
+ if("sepet" in d){store.set("sepet",toggle(oku_("sepet"),d.sepet));render()}
+ if("tv" in d){S.tv=d.tv;render()}
+ if("tk" in d){S.tk=d.tk;render()}
+ if("pay" in d){const u="https://elxora.site/"+(d.pay?"#oyun/"+slug(d.pay):"#topluluk");navigator.share?navigator.share({url:u}).catch(()=>{}):navigator.clipboard.writeText(u).then(()=>toast("Bağlantı kopyalandı."))}
+ if("ics" in d){const z=new Date(d.ics).toISOString().replace(/[-:]|\.\d+/g,""),a=document.createElement("a");a.href=URL.createObjectURL(new Blob([`BEGIN:VCALENDAR\r\nVERSION:2.0\r\nPRODID:-//Elxora//TR\r\nBEGIN:VEVENT\r\nUID:${z}@elxora.site\r\nDTSTAMP:${z}\r\nDTSTART:${z}\r\nSUMMARY:Epic ücretsiz oyun\r\nEND:VEVENT\r\nEND:VCALENDAR`],{type:"text/calendar"}));a.download="elxora.ics";a.click()}
+});
+addEventListener("input",e=>{const t=e.target;if(t.id=="bs"){S.butce=+t.value;$("#bt").textContent="$"+S.butce+(KUR?" / "+tl(Math.round(S.butce*KUR)):"")}});
+addEventListener("change",e=>{const t=e.target;if(t.id=="uc"){S.ucretsiz=t.checked;render()}if(t.id=="ta"){S.ara=t.value;render()}});
+const geri=()=>document.querySelectorAll("[data-geri]").forEach(el=>{const s=Math.max(0,(Date.parse(el.dataset.geri)-Date.now())/1000|0);el.innerHTML=[[s/86400,"GÜN"],[s/3600%24,"SAAT"],[s/60%60,"DAKİKA"],[s%60,"SANİYE"]].map(([v,a])=>`<div><b>${String(v|0).padStart(2,"0")}</b>${a}</div>`).join("")});
+setInterval(geri,1000);
+const cizEski=render;render=()=>{cizEski();geri()};
+$(".acts").insertAdjacentHTML("afterbegin",'<button data-cur aria-label="Para birimi"></button>');
+const etiket=()=>$("[data-cur]").textContent=localStorage.elx_cur=="USD"?"$ USD":"₺ TRY";etiket();
+addEventListener("hashchange",()=>geri());
+render();
+/* #oyun/slug bağlantısı: veri gelince çekmeceyi aç */
+const h=decodeURIComponent(location.hash);if(h.startsWith("#oyun/")){let k=0;const t=setInterval(()=>{const d=live().find(x=>"#oyun/"+slug(x.name)==h);if(d){KART.set(d.name,d);cekmece(d.name)}if(d||++k>40)clearInterval(t)},500)}
+})();
+</script>
+<style>
+/* Üst menü: her ekranda sığsın */
+.bar{grid-template-columns:auto minmax(0,1fr)!important}
+.acts{justify-self:end;flex-wrap:wrap;justify-content:flex-end;min-width:0}
+nav#nav{grid-column:1/-1!important;order:3!important;flex-wrap:wrap;justify-content:center;overflow:visible}
+@media(max-width:480px){.logo img{width:96px}.acts{gap:4px}.acts select{max-width:70px;padding:6px 2px}.acts button{padding:6px 8px}}
+</style>
 </body>
 </html>
