@@ -130,7 +130,7 @@ Fiyat ve tarihler değişebilir, mağazadan kontrol et. Veri: Steam, Epic Games 
 
 <script>
 /* ===== AYARLAR: boş olanlar sitede “henüz açık değil” der ===== */
-const SEARCH_URL="",AI_URL="",TG_URL="",DISCORD_URL="",PAY_URL="",MAIL="";
+const GOOGLE_ID="1066309400616-unu89vmdbtcfboet3rekl0srah50l9te.apps.googleusercontent.com",SEARCH_URL="",AI_URL="",TG_URL="",DISCORD_URL="",PAY_URL="",MAIL="elxansports@gmail.com";
 
 /* ===== YARDIMCILAR ===== */
 const $=s=>document.querySelector(s);
@@ -226,7 +226,10 @@ function suggest(){
 /* ===== TÜM OYUNLAR (ana ekrandan ayrı) ===== */
 function oyunlar(){
  loadCatalog().then(()=>{if(page()=="oyunlar")list()});
- return `<h1>Tüm Steam oyunları</h1><div class="search" style="margin-top:12px"><div class="field"><input id="kq" aria-label="Tüm oyunlarda ara" placeholder="Oyun adı yaz…" value="${esc(S.kq||"")}"></div></div><p class="mute" id="ks" aria-live="polite">Liste yükleniyor…</p><div class="grid" id="kl"></div><button class="wide" data-more hidden>Daha fazla göster</button>`}
+ return `<h1>Tüm Steam oyunları</h1><div class="search" style="margin-top:12px"><div class="field"><input id="kq" aria-label="Tüm oyunlarda ara" placeholder="Oyun adı yaz…" value="${esc(S.kq||"")}"></div></div><div class="row" style="margin:10px 0"><button data-kf="" aria-pressed="${!S.kf}">Tümü</button><button data-kf="1" aria-pressed="${!!S.kf}">Bedava 🎁</button></div><p class="mute" id="ks" aria-live="polite">Liste yükleniyor…</p><div class="grid" id="kl"></div><button class="wide" data-more hidden>Daha fazla göster</button>`}
+/* Gerçekten ücretsiz oyunlar (oynaması bedava) + Epic'in o haftaki hediyeleri */
+const BEDAVA=[["Counter-Strike 2",730],["Dota 2",570],["Team Fortress 2",440],["PUBG: BATTLEGROUNDS",578080],["Apex Legends",1172470],["Warframe",230410],["Path of Exile",238960],["War Thunder",236390],["Destiny 2",1085660],["Lost Ark",1599340],["THE FINALS",2073850],["Brawlhalla",291550]].map(([n,id])=>({name:n,store:"Steam",deal:"free",url:"https://store.steampowered.com/app/"+id,img:cdn(id)}));
+const bedavalar=()=>[...live().filter(d=>d.deal=="free"||(d.old&&!d.new)),...BEDAVA];
 const FIYAT={};
 /* Yalnızca ekrandaki oyunlar sorulur. worker.js varsa TR fiyatı, yoksa CheapShark (ABD) */
 async function fiyatlar(ids){
@@ -247,6 +250,8 @@ function kart(g){
 }
 function list(){
  if(!$("#kl"))return;
+ if(S.kf){const q=low((S.kq||"").trim()),l=bedavalar().filter(d=>low(d.name).includes(q));
+  $("#ks").textContent=l.length+" ücretsiz oyun (seçilmiş liste)";$("#kl").innerHTML=l.map(card).join("");$("[data-more]").hidden=true;return}
  if(!S.games){$("#ks").textContent="";$("#kl").innerHTML='<div class="box">Oyun listesi yüklenemedi. Test için games.json dosyasını seç:<br><br><input type="file" id="kf" accept=".json"></div>';return}
  const q=low((S.kq||"").trim()),l=q?S.games.filter(g=>low(g[0]).includes(q)):S.games,n=S.kn||24;
  $("#ks").textContent=l.length.toLocaleString("tr")+" oyun";
@@ -304,10 +309,11 @@ async function ask(t){
  if(S.busy)return;S.busy=true;
  const history=S.chat.map(({role,content})=>({role,content}));
  const a={role:"assistant",content:"…"};S.chat.push({role:"user",content:t},a);render();
- const name=term(t),found=await findAll(name);
- const l=found.length?found:pick(t),cards=l.slice(0,found.length?6:3);
+ const name=term(t),free=!name&&/bedava|ücretsiz/.test(low(t)),found=free?bedavalar():await findAll(name);
+ const l=found.length?found:pick(t),cards=l.slice(0,free?8:found.length?6:3);
  let text=cards.length?`Kriterlerine uyan ${l.length} fırsat buldum. İlk ${cards.length} tanesi: ${cards.map(d=>d.name+" ("+(off(d)==100?"ücretsiz":"-%"+off(d))+")").join(", ")}.`:"Bu kriterlere uyan güncel fırsat bulamadım. Bütçeyi ya da filtreleri gevşetmeyi dene.";
- if(found.length)text=`“${name}” için ${cards.length} oyun buldum.${found[0].cmp?" Steam ve Epic fiyatlarını karşılaştırdım.":""}`;
+ if(free)text=`Şu an ücretsiz ${l.length} oyun biliyorum, ${cards.length} tanesi burada. Tam liste: Tüm Oyunlar > Bedava.`;
+ else if(found.length)text=`“${name}” için ${cards.length} oyun buldum.${found[0].cmp?" Steam ve Epic fiyatlarını karşılaştırdım.":""}`;
  else if(name&&!cards.some(d=>low(t).includes(low(d.name)))&&!SEARCH_URL&&!S.games)text+=" Not: Tüm oyun araması henüz bağlı değil.";
  if(/hikaye|rpg/i.test(t))text+=" Not: Tür bilgisi listede olmadığı için hikaye/RPG ayrımı yapamıyorum.";
  if(AI_URL){try{const r=await fetch(AI_URL,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({messages:[...history,{role:"user",content:t}],filters:S.F,games:cards.map(d=>d.name+" "+d.deal).join("; ")})});const j=await r.json();if(!j.text)throw 0;text=j.text}catch(e){text="Yapay zekaya ulaşılamadı. "+text}}
@@ -330,19 +336,32 @@ function elxo(){const F=S.F;return `<div class="asis">
  </section></div>`}
 
 /* ===== SAYFA 3: FİYATLANDIRMA (planlar ve fiyatlar MOCK) ===== */
-const PLANS=[
- {n:"Ücretsiz",p:0,u:"ay",d:"Tüm oyuncular için temel indirim ve bedava oyun takibi.",yes:["Steam ve Epic Games indirimleri","Elxo ile oyun arama","Mağaza yönlendirmeleri","Takvime hatırlatıcı indirme"],no:["Özel Telegram ve Discord bildirimleri","Reklamsız deneyim"],c:"Hemen Başla",k:""},
- {n:"Destekçi",p:69,u:"ay",d:"Sitenin gelişmesine destek ol.",yes:["Reklamsız arayüz","Daha yüksek Elxo kullanım hakkı","Telegram ve Discord bildirimleri","Teşekkür listesinde adın","Fiyat alarmı","Discord Destekçi rozeti"],no:[],c:"Destek Ol 💜",k:"ai"},
- {n:"Sponsor",p:690,u:"hafta",d:"Oyununu, yayınını veya mağazanı duyur.",yes:["“Sponsorlu” etiketiyle öne çıkarma","Telegram kanalında sponsorlu paylaşım","Tıklama istatistikleri","Banner veya mağaza bağlantısı","Öncelikli destek"],no:[],c:"Sponsor Ol 🚀",k:"blue"}];
+/* Siparişi FormSubmit ile MAIL adresine yollar. Onay yalnızca gönderim başarılıysa gösterilir. */
+let gonderiliyor=false;
+async function siparis(){
+ const o=$("#so").value.trim(),e=$("#se").value.trim(),m=$("#sm");
+ if(!o){m.textContent="Önce oyunun adını yaz.";return}
+ if(!/^\S+@\S+\.\S+$/.test(e)){m.textContent="Geçerli bir e-posta adresi yaz.";return}
+ if(gonderiliyor)return;
+ gonderiliyor=true;m.textContent="Gönderiliyor…";
+ try{
+  const r=await fetch("https://formsubmit.co/ajax/"+MAIL,{method:"POST",headers:{"Content-Type":"application/json",Accept:"application/json"},
+   body:JSON.stringify({_subject:"Oyun siparişi: "+o,email:e,Oyun:o,Mağaza:"Steam",Not:$("#sn").value,"Hizmet bedeli":"2 USD + oyunun güncel fiyatı"})});
+  if(!r.ok||String((await r.json()).success)!="true")throw 0;
+  m.textContent="✅ Siparişiniz listeye alındı.";$("#so").value=$("#sn").value="";
+ }catch(x){m.textContent="Sipariş gönderilemedi. Lütfen "+MAIL+" adresine e-posta yaz."}
+ gonderiliyor=false;
+}
 function fiyat(){return `
- <div class="title"><h1>Elxora Destek & Abonelik Planları</h1><p class="mute">Sitenin büyümesine ve oyun bildirimleri sunmasına katkıda bulun.</p></div>
- ${chips(["Aylık","Yıllık (%20 İndirim)"],S.yearly?"Yıllık (%20 İndirim)":"Aylık","per","center")}
- ${demoNote("Fiyatlar ve ücretli özellikler taslaktır; ödeme sistemi kurulana kadar satış yapılmaz.")}
- <div class="plans">${PLANS.map((x,i)=>{const y=S.yearly&&i==1;return `<div class="box plan ${i==1?"pop":""}">${i==1?'<span class="pill">EN POPÜLER</span>':""}<h2>${x.n}</h2><div><span class="big">${tl(y?x.p*12*.8:x.p)}</span> <span class="mute">/ ${y?"yıl":x.u}</span></div><span class="mute">${x.d}</span><ul class="feat">${x.yes.map(f=>`<li>${f}</li>`).join("")}${x.no.map(f=>`<li class="no">${f}</li>`).join("")}</ul><button class="${x.k}" data-plan="${i}">${i&&!PAY_URL?"Bekleme Listesine Katıl":x.c}</button></div>`}).join("")}</div>
- <div class="box"><h3>Sıkça Sorulan Sorular</h3>
-  <details><summary>Nasıl iptal ederim?</summary><p class="mute">Ödeme henüz açık değil. İptal koşulları satış başlamadan önce burada yayımlanacak.</p></details>
-  <details><summary>Ödeme altyapısı ne olacak?</summary><p class="mute">Henüz seçilmedi. Elxora kart bilgisi toplamaz.</p></details>
-  <details><summary>Gelir nereye gidecek, verilerim ne olacak?</summary><p class="mute">Hedef: sunucu ve yapay zeka giderleri. Veriler için <a href="#gizlilik">gizlilik politikasına</a> bak.</p></details></div>`}
+ <div class="title"><h1>İstediğin oyunu iste</h1><p class="mute">Oyunun adını yaz, sana resmi aktivasyon anahtarı için fiyat teklifi gönderelim.</p><p><span class="tag g">Hizmet bedeli: $2 + oyunun güncel fiyatı</span></p></div>
+ <div class="box" style="max-width:480px;margin:auto;display:grid;gap:10px">
+  <label for="so">Oyun adı</label><input id="so" maxlength="100" placeholder="Örn: Hollow Knight">
+  <label for="sn">Not (isteğe bağlı)</label><input id="sn" maxlength="200" placeholder="Sürüm, ülke…">
+  <label for="se">E-posta adresin (sana dönüş için)</label><input id="se" type="email" maxlength="120" value="${esc(store.get("user",null)?.email||"")}" placeholder="ornek@mail.com">
+  <button class="wide" data-order>Sipariş isteği gönder</button>
+  <p id="sm" role="status" style="font-weight:700;text-align:center"></p>
+  <p class="mute">Bilgilerin FormSubmit hizmetiyle bize iletilir. Ödeme bu sayfada alınmaz. Kart bilgisi veya hesap şifresi asla istemeyiz. Fiyatı onaylamadan ücret ödemezsin.</p>
+ </div>`}
 
 /* ===== SAYFA 4: TAKVİM ===== */
 function events(){
@@ -395,10 +414,10 @@ function topluluk(){
 /* ===== YASAL SAYFALAR ===== */
 const text=(h,b)=>()=>`<h1>${h}</h1><div class="box" style="margin-top:12px">${b}</div>`;
 const PAGES={firsat,oyunlar,elxo,takvim,fiyat,topluluk,
- gizlilik:text("Gizlilik politikası",`Üyelik yok. Takip listen, oyların ve paylaşımların yalnızca tarayıcında saklanır. Yapay zeka sunucusu bağlandığında Elxo’ya yazdıkların cevap üretmek için oraya gönderilir. Kapak görselleri mağaza sunucularından yüklenir.`),
+ gizlilik:text("Gizlilik politikası",`Google ile giriş isteğe bağlıdır; giriş yaparsan adın, e-postan ve fotoğrafın yalnızca tarayıcında saklanır. Takip listen, oyların ve paylaşımların yalnızca tarayıcında saklanır. Yapay zeka sunucusu bağlandığında Elxo’ya yazdıkların cevap üretmek için oraya gönderilir. Kapak görselleri mağaza sunucularından yüklenir.`),
  yasal:text("Yasal bilgiler",`Oyun adları ve görselleri sahiplerine aittir. Elxora’nın Steam, Valve veya Epic Games ile resmi bağlantısı yoktur. Fiyat ve tarihler değişebilir; satın almadan önce mağazadan kontrol et.`),
  iletisim:text("İletişim / geri bildirim",`<button data-mail>E-posta gönder</button>`)};
-const NAV=[["firsat","Fırsatlar 🔥"],["oyunlar","Tüm Oyunlar 🎮"],["elxo","Elxo Asistan 🤖"],["takvim","Takvim 📅"],["fiyat","Fiyatlandırma 💰"],["topluluk","Topluluk 💬"]];
+const NAV=[["firsat","Fırsatlar 🔥"],["oyunlar","Tüm Oyunlar 🎮"],["elxo","Elxo Asistan 🤖"],["takvim","Takvim 📅"],["fiyat","Oyun İste 🎁"],["topluluk","Topluluk 💬"]];
 const page=()=>PAGES[location.hash.slice(1)]?location.hash.slice(1):"firsat";
 function render(){
  const k=page();
@@ -416,10 +435,30 @@ function remind(name,at){
  const ics=["BEGIN:VCALENDAR","VERSION:2.0","PRODID:-//Elxora//TR","BEGIN:VEVENT",`UID:${Date.now()}@elxora.site`,`DTSTAMP:${f(new Date())}`,`DTSTART:${z}`,`SUMMARY:${n}`,"BEGIN:VALARM","TRIGGER:-PT2H","ACTION:DISPLAY",`DESCRIPTION:${n}`,"END:VALARM","END:VEVENT","END:VCALENDAR"].join("\r\n");
  const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([ics],{type:"text/calendar"}));a.download="elxora.ics";a.click();toast("Takvim dosyası indirildi.");
 }
-function profile(){
- $("#dlg").innerHTML=`<div class="stack"><h2>Takip listem</h2>${S.follow.map(n=>`<div class="row between"><span>${esc(n)}</span><button data-follow="${esc(n)}">Kaldır</button></div>`).join("")||'<p class="mute">Kartlardaki ☆ ile oyun takip et.</p>'}<span class="mute">Liste bu cihazda saklanır.</span><button data-close>Kapat</button></div>`;
- if(!$("#dlg").open)$("#dlg").showModal();
+/* Google ile giriş: yalnızca ad, e-posta ve fotoğraf bu tarayıcıda tutulur (sunucu doğrulaması yok) */
+let gsi;
+function gsiYukle(){return gsi??=new Promise((ok,no)=>{if(window.google?.accounts)return ok();const x=document.createElement("script");x.src="https://accounts.google.com/gsi/client";x.onload=ok;x.onerror=()=>{gsi=undefined;x.remove();no()};document.head.append(x)})}
+function girisYapildi(r){
+ try{const b=atob(r.credential.split(".")[1].replace(/-/g,"+").replace(/_/g,"/"));
+  const u=JSON.parse(new TextDecoder().decode(Uint8Array.from(b,c=>c.charCodeAt(0))));
+  store.set("user",{name:u.name,email:u.email,pic:u.picture});profilIkon();profile();toast("Hoş geldin, "+u.name)}
+ catch(e){toast("Giriş yapılamadı.")}
 }
+function hesap(){
+ const u=store.get("user",null);
+ if(u)return `<div class="row between"><span><b>${esc(u.name)}</b><br><span class="mute">${esc(u.email)}</span></span><button data-cikis>Çıkış yap</button></div>`;
+ return GOOGLE_ID?'<div id="gbtn" style="min-height:44px"></div>':'<p class="mute">Google ile giriş henüz ayarlanmadı.</p>';
+}
+function profilIkon(){
+ const u=store.get("user",null),b=$("[data-profile]");b.textContent="👤";
+ if(u?.pic){const i=new Image(32,32);i.src=u.pic;i.alt="";i.referrerPolicy="no-referrer";i.style.borderRadius="50%";i.onload=()=>b.replaceChildren(i)}
+}
+function profile(){
+ $("#dlg").innerHTML=`<div class="stack">${hesap()}<h2>Takip listem</h2>${S.follow.map(n=>`<div class="row between"><span>${esc(n)}</span><button data-follow="${esc(n)}">Kaldır</button></div>`).join("")||'<p class="mute">Kartlardaki ☆ ile oyun takip et.</p>'}<span class="mute">Liste bu cihazda saklanır.</span><button data-close>Kapat</button></div>`;
+ if(!$("#dlg").open)$("#dlg").showModal();
+ if($("#gbtn"))gsiYukle().then(()=>{if(!$("#gbtn"))return;google.accounts.id.initialize({client_id:GOOGLE_ID,callback:girisYapildi});google.accounts.id.renderButton($("#gbtn"),{theme:"filled_black",size:"large",text:"signin_with",locale:"tr"})}).catch(()=>{if($("#gbtn"))$("#gbtn").textContent="Google’a bağlanılamadı."});
+}
+profilIkon();
 const toggle=(l,v)=>l.includes(v)?l.filter(x=>x!==v):[...l,v];
 document.addEventListener("click",e=>{
  if(!e.target.closest(".search")&&$("#sug"))$("#sug").innerHTML="";
@@ -427,6 +466,9 @@ document.addEventListener("click",e=>{
  if(has("more")){S.kn=(S.kn||24)+24;list()}
  if(has("tg"))openLink(TG_URL);
  if(has("dc"))openLink(DISCORD_URL);
+ if(has("kf")){S.kf=d.kf;S.kn=24;render()}
+ if(has("order"))siparis();
+ if(has("cikis")){store.set("user",null);window.google?.accounts.id.disableAutoSelect();profilIkon();profile()}
  if(has("mail"))openLink(MAIL&&"mailto:"+MAIL);
  if(has("soon"))toast("Yorumlar üyelik sistemiyle açılacak.");
  if(has("close"))$("#dlg").close();
