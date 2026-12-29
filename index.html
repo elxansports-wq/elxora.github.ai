@@ -113,6 +113,7 @@ nav#nav a{white-space:normal;min-width:0;justify-content:center;text-align:cente
 .meta{min-height:22px}.card .price{color:var(--ink)}.card.isfree .price{color:var(--g)}
 #cek{position:fixed;right:0;bottom:0;width:min(100%,360px);z-index:60;overflow-y:auto;background:var(--pan);border-left:1px solid var(--line);padding:16px;display:grid;gap:12px;align-content:start}
 #cek[hidden]{display:none}
+.count.mini{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:8px 12px;margin-bottom:10px;font-size:14px}.count.mini button{flex:0 0 auto}.istat{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin:6px 0}.istat span,.istat b{display:block}.price.buyuk{font-size:28px;color:var(--g)}.card{cursor:pointer}
 @media(min-width:1000px){body.cekacik main,body.cekacik footer{max-width:none;margin:0;padding-right:376px}body.cekacik .grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 </style>
 </head>
@@ -150,37 +151,9 @@ let KUR=0;
 const money=(n,c="USD")=>fmt(n,c)+(c=="USD"&&KUR&&n>0?` (≈ ${fmt(n*KUR,"TRY")})`:"");
 const cdn=id=>"https://cdn.cloudflare.steamstatic.com/steam/apps/"+id+"/header.jpg";
 
-/* ===== MOCK VERİ (deals.json yüklenince gerçek liste bunun yerine geçer) ===== */
-const W="2027-01-04T18:00:00Z";
-const mk=(name,store_,id,old,neu,x={})=>({name,store:store_,cur:"USD",old:+(old/40).toFixed(2),new:+(neu/40).toFixed(2),deal:neu===0?"free":"-"+Math.round((1-neu/old)*100)+"%",ends:W,url:store_=="Steam"?"https://store.steampowered.com/app/"+id:"https://store.epicgames.com/free-games",img:id?cdn(id):"",...x});
-const MOCK=[
- mk("Monument Valley 3","Epic Games",0,149,0,{ends:"2026-12-28T16:00:00Z",low:true}),
- mk("Hogwarts Legacy","Steam",990080,1299,129.9,{pct:92,low:true,top:true}),
- mk("Red Dead Redemption 2","Steam",1174180,1150,287.5,{pct:95,low:true,tags:["Türkçe Yama"],top:true}),
- mk("Cyberpunk 2077","Steam",1091500,1499,449.7,{pct:89,tr:true}),
- mk("Battlefield 2042","Steam",1517290,999,149.85,{tr:true}),
- mk("Death Stranding Director’s Cut","Epic Games",1850570,899,0,{low:true}),
- mk("The Witcher 3: Wild Hunt","Steam",292030,499,99.8,{pct:96,tr:true,top:true}),
- mk("Dead Cells","Steam",588650,249,99.6,{pct:97}),
- mk("Phasmophobia","Steam",739630,190,123.5,{pct:96,tr:true,coop:true,sys:"Düşük",tags:["Korku"]}),
- mk("Left 4 Dead 2","Steam",550,105,10.5,{pct:97,coop:true,low:true,sys:"Düşük",tags:["Korku"]}),
- mk("The Forest","Steam",242760,280,70,{pct:95,coop:true,sys:"Orta",tags:["Korku","Hayatta Kalma"]})
-];
-const MOCK_NEXT={name:"Gizemli Oyun",starts:"2026-12-31T16:00:00Z"};
-const MOCK_EVENTS=[
- {t:"2026-12-17T18:00:00Z",n:"Steam Kış İndirimi başlangıcı",k:"steam"},
- {t:"2027-01-04T18:00:00Z",n:"Steam Kış İndirimi bitişi",k:"steam"},
- {t:"2027-01-12T12:00:00Z",n:"Örnek büyük oyun çıkışı",k:"rel"}
-];
 const CATS=["Tümü","İndirim Avcıları","Türkçe Yama & Dil","Co-op Arkadaş Ara","Haftanın En İyi Fırsatları","Genel Sohbet & Tavsiye"];
-const DEMO_POSTS=[
- {id:1,u:"ÖrnekÜye1",c:CATS[1],h:1,v:43,cm:5,x:"Witcher 3 için örnek bir indirim paylaşımı.",img:cdn(292030),url:"https://store.steampowered.com/app/292030"},
- {id:2,u:"ÖrnekÜye2",c:CATS[3],h:2,v:18,cm:9,x:"Phasmophobia için 2 kişi arıyorum (örnek ilan).",img:cdn(739630),url:"https://store.steampowered.com/app/739630"},
- {id:3,u:"ÖrnekÜye3",c:CATS[2],h:5,v:31,cm:4,x:"Türkçe dil desteği hakkında örnek bir soru.",img:cdn(990080),url:"https://store.steampowered.com/app/990080"}
-];
-
 /* ===== STATE ===== */
-const S={deals:MOCK,next:MOCK_NEXT,updated:"2026-12-28T14:20:00Z",demo:true,loading:true,games:null,
+const S={deals:[],next:null,updated:"",loading:true,games:null,
  chip:"Hepsi",q:"",chat:[],busy:false,
  F:{store:"",max:0,sys:"",tr:false,coop:false,low:false,free:false},
  view:"Aylık",month:new Date(new Date().getFullYear(),new Date().getMonth(),1),
@@ -190,27 +163,32 @@ const S={deals:MOCK,next:MOCK_NEXT,updated:"2026-12-28T14:20:00Z",demo:true,load
 const live=()=>S.deals.filter(d=>!(Date.parse(d.ends)<Date.now()));
 const off=d=>d.deal=="free"?100:parseInt(String(d.deal).replace(/\D/g,""))||0;
 const chips=(list,cur,key,cls="")=>`<div class="strip ${cls}">${list.map(x=>`<button data-${key}="${esc(x)}" aria-pressed="${x==cur}">${logo(x)}${esc(x)}</button>`).join("")}</div>`;
-const demoNote=t=>`<p class="mute" style="text-align:center"><span class="tag w">MOCK</span> ${t}</p>`;
+
 
 /* ===== ORTAK BİLEŞEN: OYUN KARTI ===== */
 const KART=new Map();
 let secili=null,donus=null;
 function grafik(h,c){
  if(!h||h.length<2)return '<p class="mute">Fiyat geçmişi henüz birikmedi.</p>';
- const v=h.map(x=>x[1]),lo=Math.min(...v),hi=Math.max(...v),pts=v.map((y,i)=>`${8+i*284/(v.length-1)},${hi==lo?40:70-60*(y-lo)/(hi-lo)}`).join(" ");
- return `<svg viewBox="0 0 300 80" width="100%" role="img" aria-label="Fiyat geçmişi grafiği"><polyline points="${pts}" fill="none" stroke="#38BDF8" stroke-width="2"/></svg><div class="row between mute"><span>En düşük: ${money(lo,c)}</span><span>En yüksek: ${money(hi,c)}</span></div><span class="mute">Elxora’nın kaydettiği fiyatlar</span>`;
+ const v=h.map(x=>x[1]),lo=Math.min(...v),hi=Math.max(...v),X=i=>24+i*252/(v.length-1),Y=y=>hi==lo?50:80-58*(y-lo)/(hi-lo);
+ const pts=v.map((y,i)=>`${X(i)},${Y(y)}`).join(" ");
+ const isaret=[...new Set([0,v.indexOf(lo),v.length-1])];
+ return `<svg viewBox="0 0 300 96" width="100%" role="img" aria-label="Fiyat geçmişi grafiği"><polygon points="24,92 ${pts} 276,92" fill="#38BDF826"/><polyline points="${pts}" fill="none" stroke="#38BDF8" stroke-width="2"/>${isaret.map(i=>`<circle cx="${X(i)}" cy="${Y(v[i])}" r="3.5" fill="#38BDF8"/><text x="${X(i)}" y="${Y(v[i])-8}" text-anchor="middle" font-size="10" fill="currentColor">${fmt(v[i],c)}</text>`).join("")}</svg>
+ <div class="istat"><div><span class="mute">En düşük</span><b style="color:var(--g)">${fmt(lo,c)}</b></div><div><span class="mute">Ortalama</span><b>${fmt(v.reduce((t,y)=>t+y,0)/v.length,c)}</b></div><div><span class="mute">En yüksek</span><b>${fmt(hi,c)}</b></div></div><span class="mute">Elxora’nın kaydettiği fiyatlara göre</span>`;
 }
 function cekmece(ad){
  const d=KART.get(ad);if(!d)return;
  secili=d;const c=$("#cek");if(c.hidden)donus=document.activeElement;
- const free=off(d)==100;
+ const free=off(d)==100,h=d.history||[],dip=d.low||(h.length>1&&d.new<=Math.min(...h.map(x=>x[1])));
+ const id=d.store=="Steam"&&(String(d.url).match(/app\/(\d+)/)||[])[1];
  c.innerHTML=`<div class="row between" style="flex-wrap:nowrap"><h2>${esc(d.name)}</h2><button data-cek-kapat aria-label="Kapat">✕</button></div>
- <span class="mute">${esc(d.store)}${d.publisher?" • Yayıncı: "+esc(d.publisher):""}</span>
- <div class="box"><b>Güncel fiyat</b><br><span class="price">${free?"BEDAVA":d.old?money(d.new,d.cur):"Mağazada"}</span>${off(d)&&d.old&&!free?` <s class="mute">${money(d.old,d.cur)}</s>`:""}</div>
- <div class="box"><b>Fiyat geçmişi</b>${grafik(d.history,d.cur)}</div>
+ ${d.publisher?`<span class="mute">Yayıncı: ${esc(d.publisher)}</span>`:""}
+ <div class="row"><span class="tag b">${esc(d.store)}</span>${d.tr?'<span class="tag p">Türkçe dil desteği</span>':""}${d.pct?`<span class="tag g">👍 %${+d.pct} olumlu</span>`:""}</div>
+ <div class="box"><b>Güncel fiyat${off(d)?` <span style="color:var(--g)">(-%${off(d)})</span>`:""}</b><br>${off(d)&&d.old?`<s class="mute">${money(d.old,d.cur)}</s><br>`:""}<span class="price buyuk">${free?"BEDAVA":d.old?money(d.new,d.cur):"Mağazada"}</span>${dip?'<br><span class="tag w">🔥 Kayıtlardaki en düşük fiyat</span>':""}</div>
  ${free?"":'<button class="ai wide" data-alarm aria-expanded="false">🔔 Fiyat Düşünce Haber Ver</button><div id="af"></div>'}
- ${d.min?`<div><b>Minimum</b><p class="mute">${esc(d.min)}</p></div>`:""}${d.rec?`<div><b>Önerilen</b><p class="mute">${esc(d.rec)}</p></div>`:""}
- <a href="${web(d.url)}" target="_blank" rel="noopener">Mağazaya Git →</a>`;
+ <div class="box"><b>Fiyat geçmişi</b>${grafik(d.history,d.cur)}</div>
+ ${d.min||d.rec?`<div><h3>Sistem gereksinimleri</h3>${d.min?`<p class="mute">${esc(d.min)}</p>`:""}${d.rec?`<p class="mute">${esc(d.rec)}</p>`:""}</div>`:""}
+ <div class="row between"><a href="${web(d.url)}" target="_blank" rel="noopener">Mağazaya Git →</a>${id?`<a href="https://steamdb.info/app/${id}/" target="_blank" rel="noopener">SteamDB sayfası ↗</a>`:""}</div>`;
  c.hidden=false;c.style.top=$("header").offsetHeight+"px";document.body.classList.add("cekacik");c.querySelector("[data-cek-kapat]").focus();
 }
 function cekKapat(){const c=$("#cek");if(c.hidden)return;c.hidden=true;document.body.classList.remove("cekacik");secili=null;donus?.isConnected&&donus.focus()}
@@ -258,8 +236,9 @@ function card(d){
 const CHIPS={"Hepsi":()=>true,"Steam":d=>d.store=="Steam","Epic Games":d=>d.store=="Epic Games","Ücretsiz":d=>off(d)==100,"%70+ İndirim":d=>off(d)>=70,"Türkçe Dil":d=>d.tr,"Tarihi Dip Fiyat":d=>d.low,"En Çok Satanlar":d=>d.top};
 function firsat(){return `
  <div class="search"><div class="field"><input id="q" autocomplete="off" aria-label="Oyun ara" placeholder="Fırsatlarda ara…" value="${esc(S.q)}"><button data-x aria-label="Aramayı temizle">✕</button></div><button class="grad" data-elxo>Elxo’ya Sor</button><div id="sug"></div></div>
- <div class="box hero"><b>Aradığın oyunu hemen bul • Bedava ve indirimdeki oyunlar</b><br><span class="mute">Güncelleme: ${date(S.updated)} • ${live().length} aktif fırsat</span></div>
- ${S.demo?demoNote("Canlı veri yüklenemediği için örnek fiyatlar gösteriliyor."):S.cs?'<p class="mute" style="text-align:center">Canlı fiyatlar CheapShark’tan (ABD mağaza fiyatı).</p>':""}
+ ${sayac()}
+ <div class="box hero"><b>Aradığın oyunu hemen bul • Bedava ve indirimdeki oyunlar</b><br><span class="mute">Güncelleme: ${S.updated?date(S.updated):"bekleniyor"} • ${live().length} aktif fırsat</span></div>
+ ${!S.loading&&!S.deals.length?'<p class="mute" style="text-align:center">Fırsatlar şu an yüklenemedi. Biraz sonra tekrar dene.</p>':S.cs?'<p class="mute" style="text-align:center">Canlı fiyatlar CheapShark’tan (ABD mağaza fiyatı).</p>':""}
  ${chips(Object.keys(CHIPS),S.chip,"chip","center")}
  <p class="mute" id="status" aria-live="polite"></p><div class="grid" id="res"></div>`}
 function results(){
@@ -357,10 +336,23 @@ async function findAll(q){
  await loadCatalog();
  return (S.games||[]).filter(g=>low(g[0]).includes(q)).slice(0,6).map(g=>({name:g[0],store:"Steam",deal:g[2]=="F"?"free":"",url:"https://store.steampowered.com/app/"+Number(g[3]),img:cdn(Number(g[3]))}));
 }
+/* Hazır cevaplar: sık sorulara hazır cevap. AI_URL bağlanınca kullanılmaz. */
+function hazirCevap(t){
+ const q=low(t).trim(),n=sonraki(),ne=date(new Date(n.starts)),ek=n.tahmini?" (tahmini)":"";
+ if(/^(merhaba|selam|slm|sa|hey)(\s|!|\.|$)/.test(q))return "Selam! Ben Elxo. İndirim, bedava oyun ya da oyun önerisi sorabilirsin.";
+ if(/teşekkür|sağ ?ol|eyvallah/.test(q))return "Rica ederim, iyi oyunlar! 🎮";
+ if(/nasılsın|naber|ne haber/.test(q))return "İyiyim, indirimleri kovalıyorum. Sana nasıl bir oyun bulayım?";
+ if(/epic/.test(q)&&/indirim/.test(q)&&/ne zaman|kaç gün|bit|başla/.test(q))return "Epic Yılbaşı İndirimi 7 Ocak 2027’de bitiyor. Sıradaki MEGA İndirimi için tahmini tarih Mayıs ortası.";
+ if(/epic/.test(q)&&/ne zaman|kaç gün|sıradaki|gelecek/.test(q))return `Sıradaki Epic ücretsiz oyunu için tarih: ${ne}${ek}.`;
+ if(/kimsin|ne yapabilirsin|yardım/.test(q))return "Ben Elxo’nun deneme sürümüyüm. Fiyat sorabilir, bütçene göre oyun isteyebilir ya da bedava oyunları listeletebilirsin.";
+ return "";
+}
 async function ask(t){
  if(S.busy)return;S.busy=true;
  const history=S.chat.map(({role,content})=>({role,content}));
  const a={role:"assistant",content:"…"};S.chat.push({role:"user",content:t},a);render();
+ const hazir=!AI_URL&&hazirCevap(t);
+ if(hazir){await new Promise(r=>setTimeout(r,500));a.content=hazir;S.busy=false;if(page()=="elxo")render();return}
  const name=term(t),free=!name&&/bedava|ücretsiz/.test(low(t)),found=free?bedavalar():await findAll(name);
  const l=found.length?found:pick(t),cards=l.slice(0,free?8:found.length?6:3);
  let text=cards.length?`Kriterlerine uyan ${l.length} fırsat buldum. İlk ${cards.length} tanesi: ${cards.map(d=>d.name+" ("+(off(d)==100?"ücretsiz":"-%"+off(d))+")").join(", ")}.`:"Bu kriterlere uyan güncel fırsat bulamadım. Bütçeyi ya da filtreleri gevşetmeyi dene.";
@@ -382,12 +374,12 @@ function elxo(){const F=S.F;return `<div class="asis">
  </div></details></aside>
  <section class="box chat">
   <div class="row between"><div><h2>Elxo AI Oyun Asistanı</h2><span class="mute">Bütçene, sistemine ve sevdiğin türe göre indirim bul</span></div><button class="grad" data-new>Yeni Sohbet / Temizle ⟳</button></div>
-  ${AI_URL?"":`<p class="mute"><span class="tag w">MOCK</span> Yapay zeka sunucusu bağlı değil; cevaplar filtre kurallarıyla üretiliyor.</p>`}
+  ${AI_URL?"":`<p class="mute">Elxo şu an hazır cevaplar ve filtrelerle çalışıyor.</p>`}
   <div class="log" aria-live="polite">${S.chat.length?"":`<div class="msg">🤖 Merhaba! Ne oynamak istediğini yaz ya da hazır komutlardan birini seç.</div>`}${S.chat.map(m=>`<div class="msg ${m.role=="user"?"me":""}">${m.role=="user"?"":"🤖 "}${esc(m.content)}</div>${m.cards?.length?`<div class="grid">${m.cards.map(d=>d.cmp?cmpCard(d):card(d)).join("")}</div>`:""}`).join("")}</div>
   <form class="composer" id="f"><input id="in" aria-label="Mesaj" placeholder="Örn: Hollow Knight ne kadar?"><button class="ai" ${S.busy?"disabled":""}>Gönder ➤</button></form>
  </section></div>`}
 
-/* ===== SAYFA 3: FİYATLANDIRMA (planlar ve fiyatlar MOCK) ===== */
+/* ===== SAYFA 3: FİYATLANDIRMA  ===== */
 /* Siparişi FormSubmit ile MAIL adresine yollar. Onay yalnızca gönderim başarılıysa gösterilir. */
 let gonderiliyor=false;
 async function siparis(){
@@ -416,36 +408,45 @@ function fiyat(){return `
  </div>`}
 
 /* ===== SAYFA 4: TAKVİM ===== */
+function sonraki(){
+ if(Date.parse(S.next?.starts)>Date.now())return S.next;
+ const t=live().filter(d=>d.store=="Epic Games"&&off(d)==100&&Date.parse(d.ends)>Date.now()).map(d=>d.ends).sort()[0];
+ if(t)return {name:"Oyun adı henüz açıklanmadı",starts:t};
+ /* tarih alınamazsa: Epic genelde perşembe günleri yeniler (16:00 UTC) */
+ const d=new Date();d.setUTCHours(16,0,0,0);
+ while(d.getUTCDay()!=4||d<=Date.now())d.setUTCDate(d.getUTCDate()+1);
+ return {name:"Oyun adı henüz belli değil",starts:d.toISOString(),tahmini:true};
+}
+function sayac(){const n=sonraki();return `<div class="box count mini"><div>🎁 Epic ücretsiz oyun: <b data-cd="${esc(n.starts)}"></b> ${n.tahmini?'<span class="tag w">Tahmini</span>':""}<br><span class="mute">${esc(n.name)} • ${date(new Date(n.starts))}</span></div><button class="green" data-rem="Epic ücretsiz oyun" data-at="${esc(n.starts)}" aria-label="Telegram’da hatırlat">🔔</button></div>`}
 function events(){
  const ev=live().filter(d=>Date.parse(d.ends)&&off(d)==100).map(d=>({t:new Date(d.ends),n:d.name+" (bedava) bitiyor",k:d.store=="Steam"?"steam":"epic",img:d.img}));
- live().filter(d=>Date.parse(d.ends)&&off(d)<100).slice(0,4).forEach(d=>ev.push({t:new Date(d.ends),n:d.name+" indirimi bitiyor",k:d.store=="Steam"?"steam":"epic",img:d.img}));
- if(S.next)ev.push({t:new Date(S.next.starts),n:"Epic bedava: "+S.next.name,k:"epic"});
- if(S.demo)MOCK_EVENTS.forEach(e=>ev.push({...e,t:new Date(e.t)}));
+ live().filter(d=>Date.parse(d.ends)&&off(d)<100).forEach(d=>ev.push({t:new Date(d.ends),n:d.name+" indirimi bitiyor",k:d.store=="Steam"?"steam":"epic",img:d.img}));
+ (S.upcoming?.length?S.upcoming:S.next?[S.next]:[]).forEach(x=>ev.push({t:new Date(x.starts),n:"Epic bedava: "+x.name,k:"epic"}));
  return ev.sort((a,b)=>a.t-b.t);
 }
 const item=e=>`<div class="box item ${e.k}"><b>${esc(e.n)}</b><div class="row between"><span class="mute">${date(e.t)}</span><button data-rem="${esc(e.n)}" data-at="${e.t.toISOString()}">Hatırlat 🔔</button></div></div>`;
 const same=(a,b)=>a.toDateString()==b.toDateString();
+/* Büyük indirim tarihleri. tahmini:true olanlar henüz açıklanmadı; tarihleri buradan güncelle. */
+const INDIRIMLER=[
+ {k:"epic",n:"Epic Yılbaşı İndirimi",b:"2026-12-10T16:00:00Z",s:"2027-01-07T16:00:00Z"},
+ {k:"steam",n:"Steam Kış İndirimi",b:"2026-12-17T18:00:00Z",s:"2027-01-04T18:00:00Z"},
+ {k:"steam",n:"Steam Bahar İndirimi",b:"2027-03-18T17:00:00Z",s:"2027-03-25T17:00:00Z"},
+ {k:"epic",n:"Epic MEGA İndirimi",b:"2027-05-13T15:00:00Z",s:"2027-06-10T15:00:00Z",tahmini:true},
+ {k:"steam",n:"Steam Yaz İndirimi",b:"2027-06-24T17:00:00Z",s:"2027-07-08T17:00:00Z"}
+];
 function takvim(){
- const ev=events(),now=new Date(),m=S.month,monday=d=>new Date(d.getFullYear(),d.getMonth(),d.getDate()-(d.getDay()+6)%7);
- let days=[];
- if(S.view=="Aylık"){const s=monday(m),lead=(m.getDay()+6)%7,n=Math.ceil((lead+new Date(m.getFullYear(),m.getMonth()+1,0).getDate())/7)*7;days=Array.from({length:n},(_,i)=>new Date(s.getFullYear(),s.getMonth(),s.getDate()+i))}
- if(S.view=="Haftalık"){const s=monday(now);days=Array.from({length:7},(_,i)=>new Date(s.getFullYear(),s.getMonth(),s.getDate()+i))}
- const cell=d=>{const l=ev.filter(e=>same(e.t,d));return `<button class="day ${S.view=="Aylık"&&d.getMonth()!=m.getMonth()?"out":""} ${same(d,now)?"today":""}" data-day="${d.toISOString()}"><span>${d.getDate()} ${same(d,now)?'<span class="tag g">Bugün</span>':""}</span>${l.slice(0,2).map(e=>`<span class="ev ${e.k}">${e.img?`<img src="${web(e.img)}" alt="" onerror="this.remove()">`:""}${esc(e.n)}</span>`).join("")}${l.length>2?`<span class="ev">+${l.length-2}</span>`:""}<span class="dot">${l.map(e=>`<i class="${e.k}"></i>`).join("")}</span></button>`};
- const upcoming=ev.filter(e=>e.t>now);
- return `${S.next?`<div class="box count row between"><div><h2>🎁 Epic Games Sonraki Ücretsiz Oyun: <b id="cd"></b></h2><span class="mute">${esc(S.next.name)} ${S.demo?'<span class="tag w">MOCK</span>':""}</span></div><button class="green" data-rem="${esc("Epic bedava: "+S.next.name)}" data-at="${esc(S.next.starts)}">Takvime Ekle 🔔</button></div>`:""}
- <div class="calwrap"><section class="box">
-  <div class="row between"><h2>İndirim & Bedava Oyun Takvimi</h2><div class="row"><button data-m="-1" aria-label="Önceki ay">‹</button><b>${m.toLocaleDateString("tr",{month:"long",year:"numeric"})}</b><button data-m="1" aria-label="Sonraki ay">›</button><button data-m="0">Bugün</button></div></div>
-  <div class="row between" style="margin-top:10px"><div class="row"><span class="tag g">● Epic Bedava</span><span class="tag b">● Steam İndirimi</span><span class="tag p">● Önemli Çıkışlar</span></div>${chips(["Aylık","Haftalık","Liste"],S.view,"view")}</div>
-  ${S.view=="Liste"?`<div class="stack" style="margin-top:10px">${ev.map(item).join("")||'<p class="mute">Etkinlik yok.</p>'}</div>`:`<div class="cal">${["Pzt","Sal","Çar","Per","Cum","Cmt","Paz"].map(x=>`<div class="dow">${x}</div>`).join("")}${days.map(cell).join("")}</div>`}
-  <div class="stack" id="dayinfo" aria-live="polite" style="margin-top:10px"></div>
- </section>
- <aside class="stack box"><h3>Yaklaşan Fırsatlar & Etkinlikler</h3>${upcoming.slice(0,5).map(item).join("")||'<p class="mute">Yaklaşan etkinlik yok.</p>'}<div class="box"><b>✈️ Telegram’da Anlık Alarm Al</b><br><br><button class="blue wide" data-tg>Bildirimleri Aç ⚡</button></div></aside></div>`}
-function tick(){const e=$("#cd");if(!e||!S.next)return;const s=Math.max(0,(Date.parse(S.next.starts)-Date.now())/1000|0);e.textContent=s?`${s/86400|0} Gün ${s/3600%24|0} Saat ${s/60%60|0} Dakika`:"Yayında!"}
+ const simdi=Date.now(),gun=t=>date(new Date(t));
+ const indirim=INDIRIMLER.filter(x=>Date.parse(x.s)>simdi).map(x=>{const basladi=Date.parse(x.b)<=simdi;return `<div class="box item ${x.k}"><b>${x.n}</b> ${x.tahmini?'<span class="tag w">Tahmini tarih</span>':""}<br><span class="mute">${gun(x.b)} – ${gun(x.s)}</span><br>${basladi?"Devam ediyor, bitişine":"Başlamasına"} <b data-cd="${basladi?x.s:x.b}"></b></div>`}).join("");
+ const gelecek=(S.upcoming||[]).filter(x=>Date.parse(x.starts)>simdi);
+ const oyun=gelecek.map(x=>`<div class="box item epic"><b>🎁 ${esc(x.name)}</b> <br><span class="mute">${gun(x.starts)}</span><br>Gelmesine <b data-cd="${esc(x.starts)}"></b><br><button data-rem="${esc("Epic bedava: "+x.name)}" data-at="${esc(x.starts)}">Hatırlat 🔔</button></div>`).join("");
+ return `<h1>Steam ve Epic indirimleri ne zaman?</h1><div class="stack" style="margin-top:12px">${indirim}</div>
+ <h2 style="margin:18px 0 8px">Sıradaki ücretsiz oyunlar</h2><div class="stack">${oyun||'<p class="mute">Yeni tarih henüz açıklanmadı.</p>'}</div><p style="margin-top:14px"><a class="btn" href="#firsat">Şu anki tüm indirim ve bedava oyunları gör</a></p>`}
+function tick(){document.querySelectorAll("[data-cd]").forEach(e=>{const s=Math.max(0,(Date.parse(e.dataset.cd)-Date.now())/1000|0);e.textContent=s?`${s/86400|0} gün ${s/3600%24|0} saat ${s/60%60|0} dakika kaldı`:"yayında!"})}
 
-/* ===== SAYFA 5: TOPLULUK (örnek gönderiler; paylaşımlar yalnızca bu cihazda) ===== */
+/* ===== SAYFA 5: TOPLULUK (paylaşımlar yalnızca bu cihazda) ===== */
 function topluluk(){
  const votes=p=>p.v+(S.votes[p.id]||0);
- const posts=[...S.posts,...DEMO_POSTS].filter(p=>S.cat=="Tümü"||p.c==S.cat).sort((a,b)=>S.sort=="En Yeni"?a.h-b.h:S.sort=="En Çok Beğenilen"?votes(b)-votes(a):(votes(b)+b.cm*2)-(votes(a)+a.cm*2));
+ const posts=[...S.posts].filter(p=>S.cat=="Tümü"||p.c==S.cat).sort((a,b)=>S.sort=="En Yeni"?a.h-b.h:S.sort=="En Çok Beğenilen"?votes(b)-votes(a):(votes(b)+b.cm*2)-(votes(a)+a.cm*2));
  return `<div class="com">
  <aside class="stack"><div class="box"><h3>Topluluk Kategorileri</h3><div class="stack cats" style="margin-top:8px">${CATS.map(c=>`<button data-cat="${esc(c)}" aria-pressed="${c==S.cat}">${esc(c)}</button>`).join("")}</div></div>
   <div class="box"><b>📓 Topluluk Kuralları</b><br><span class="mute">Spam yapma • Kaynak belirt • Saygılı ol</span></div>
@@ -453,15 +454,14 @@ function topluluk(){
  <section class="stack center-col">
   <div class="box stack"><h2>Toplulukta Neler Konuşuluyor?</h2>${chips(["Popüler","En Yeni","En Çok Beğenilen"],S.sort,"sort")}
    <form class="row" id="pf"><input id="pt" maxlength="280" aria-label="Paylaşım" placeholder="Bir fırsat veya soru paylaş…" style="flex:1;min-width:0"><button aria-label="Paylaş">＋</button></form>
-   <span class="mute"><span class="tag w">ÖRNEK</span> Gönderiler ve puanlar temsilidir. Yazdıkların yalnızca bu cihazda saklanır.</span></div>
-  ${posts.map(p=>`<article class="box post"><div class="row mute">${esc(p.u)} • ${p.h?p.h+" saat önce":"az önce"} <span class="tag">${esc(p.c)}</span>${p.local?"":'<span class="tag w">ÖRNEK</span>'}</div>
+   <span class="mute">Yazdıkların yalnızca bu cihazda saklanır.</span></div>
+  ${posts.map(p=>`<article class="box post"><div class="row mute">${esc(p.u)} • ${p.h?p.h+" saat önce":"az önce"} <span class="tag">${esc(p.c)}</span></div>
    <div class="head"><div><p>${esc(p.x)}</p></div>${p.img?`<img src="${web(p.img)}" alt="" onerror="this.remove()">`:""}</div>
    <div class="row"><button data-vote="${p.id}" aria-pressed="${!!S.votes[p.id]}">▲ ${votes(p)}</button><button data-soon>💬 ${p.cm} Yorum</button>${p.url?`<a class="btn" href="${web(p.url)}" target="_blank" rel="noopener">🔗 Mağazaya Git</a>`:""}<button data-save="${p.id}" aria-pressed="${S.saved.includes(p.id)}">🔖 ${S.saved.includes(p.id)?"Kaydedildi":"Kaydet"}</button></div></article>`).join("")||'<div class="box">Bu kategoride gönderi yok.<br><br><button data-cat="Tümü">Tümünü göster</button></div>'}
  </section>
  <aside class="stack"><button class="ai" data-compose>＋ Yeni Fırsat Paylaş</button>
   <div class="box stack"><h3>Telegram & Discord Merkezleri</h3><div class="row between"><span>✈️ Telegram Fırsat Kanalı</span><button class="blue" data-tg>Katıl →</button></div><div class="row between"><span>🎧 Elxora Discord</span><button class="blue" data-dc>Katıl →</button></div></div>
-  <div class="box stack"><h3>Haftanın Fırsat Avcıları 🏆</h3><span class="tag w">ÖRNEK tablo</span>${[["🥇","ÖrnekÜye1",240],["🥈","ÖrnekÜye2",180],["🥉","ÖrnekÜye3",150]].map(([i,n,p])=>`<div class="row between"><span>${i} ${n}</span><span>${p} Puan</span></div>`).join("")}</div>
-  <div class="box"><h3>Aktif Etkinlik</h3><p class="mute">Şu an açık bir etkinlik ya da ödül yok.</p></div></aside></div>`}
+  </aside></div>`}
 
 /* ===== YASAL SAYFALAR ===== */
 const text=(h,b)=>()=>`<h1>${h}</h1><div class="box" style="margin-top:12px">${b}</div>`;
@@ -470,7 +470,7 @@ const PAGES={firsat,oyunlar,elxo,takvim,fiyat,topluluk,
  yasal:text("Yasal bilgiler",`Oyun adları ve görselleri sahiplerine aittir. Elxora’nın Steam, Valve veya Epic Games ile resmi bağlantısı yoktur. Fiyat ve tarihler değişebilir; satın almadan önce mağazadan kontrol et. TL tutarları tahminidir; banka kuru ve vergiler farklı olabilir. Kur: <a href="https://www.exchangerate-api.com">Rates By Exchange Rate API</a>. Veri kaynakları: <a href="https://github.com/leinstay/steamdb">leinstay/steamdb (GPL-3.0)</a>, <a href="https://github.com/Carapacik/steam-apps">Carapacik/steam-apps</a>, <a href="https://github.com/jsnli/steamappidlist">jsnli/steamappidlist</a>, <a href="https://www.cheapshark.com">CheapShark</a>.`),
  geribildirim:text("Geri bildirim",`<p>Hata veya önerini bize yaz.</p><button data-mail>E-posta gönder</button>`),
  iletisim:text("İletişim / geri bildirim",`<button data-mail>E-posta gönder</button>`)};
-const NAV=[["firsat","Fırsatlar 🔥"],["oyunlar","Tüm Oyunlar 🎮"],["elxo","Elxo Asistan 🤖"],["takvim","Takvim 📅"],["fiyat","Oyun İste 🎁"],["topluluk","Topluluk 💬"]];
+const NAV=[["firsat","Fırsatlar 🔥"],["oyunlar","Tüm Oyunlar 🎮"],["elxo","Elxo Asistan 🤖"],["takvim","İndirim Tarihleri 📅"],["fiyat","Oyun İste 🎁"],["topluluk","Topluluk 💬"]];
 const page=()=>PAGES[location.hash.slice(1)]?location.hash.slice(1):"firsat";
 function render(){
  const k=page();
@@ -483,10 +483,11 @@ function render(){
 let timer;
 function toast(t){const e=$("#toast");e.textContent=t;e.hidden=false;clearTimeout(timer);timer=setTimeout(()=>e.hidden=true,2600)}
 const openLink=u=>u?window.open(u,"_blank","noopener"):toast("Bu özellik henüz açık değil.");
+/* BotFather'dan aldığın bot adını yaz (@ olmadan) ve tg-bot.js'i yayınla: hatırlatmayı bot atar. */
+const TG_BOT="";
 function remind(name,at){
- const f=d=>d.toISOString().replace(/[-:]|\.\d+/g,""),z=f(new Date(at)),n=name.replace(/[\\,;]/g,"\\$&");
- const ics=["BEGIN:VCALENDAR","VERSION:2.0","PRODID:-//Elxora//TR","BEGIN:VEVENT",`UID:${Date.now()}@elxora.site`,`DTSTAMP:${f(new Date())}`,`DTSTART:${z}`,`SUMMARY:${n}`,"BEGIN:VALARM","TRIGGER:-PT2H","ACTION:DISPLAY",`DESCRIPTION:${n}`,"END:VALARM","END:VEVENT","END:VCALENDAR"].join("\r\n");
- const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([ics],{type:"text/calendar"}));a.download="elxora.ics";a.click();toast("Takvim dosyası indirildi.");
+ const t=Math.floor(Date.parse(at)/1000);
+ openLink(TG_BOT?`https://t.me/${TG_BOT}?start=${t}`:"https://t.me/share/url?url="+encodeURIComponent("https://elxora.site")+"&text="+encodeURIComponent(`🔔 ${name} — ${date(new Date(at))}`));
 }
 /* Google ile giriş: yalnızca ad, e-posta ve fotoğraf bu tarayıcıda tutulur (sunucu doğrulaması yok) */
 let gsi;
@@ -515,7 +516,7 @@ profilIkon();
 const toggle=(l,v)=>l.includes(v)?l.filter(x=>x!==v):[...l,v];
 document.addEventListener("click",e=>{
  if(!e.target.closest(".search")&&$("#sug"))$("#sug").innerHTML="";
- const b=e.target.closest("button");if(!b)return;const d=b.dataset,has=k=>k in d;
+ const b=e.target.closest("button");if(!b){if(!e.target.closest("a"))e.target.closest(".card")?.querySelector("[data-detay]")?.click();return}const d=b.dataset,has=k=>k in d;
  if(has("more")){S.kn=(S.kn||24)+24;list()}
  if(has("tg"))openLink(TG_URL);
  if(has("dc"))openLink(DISCORD_URL);
@@ -581,11 +582,11 @@ setInterval(tick,30000);render();
 /* deals.json yoksa fırsatlar doğrudan CheapShark'tan alınır (ABD mağaza fiyatı) */
 async function canli(){
  const al=async q=>{const r=await fetch("https://www.cheapshark.com/api/1.0/deals?"+q);if(!r.ok)throw 0;return r.json()};
- const [st,ep]=await Promise.all([al("storeID=1&onSale=1&pageSize=24"),al("storeID=25&upperPrice=0&pageSize=10").catch(()=>[])]);
- const items=[...ep,...st].map(x=>{const free=+x.salePrice==0;return {name:x.title,store:x.storeID=="25"?"Epic Games":"Steam",cur:"USD",old:+x.normalPrice,new:+x.salePrice,deal:free?"free":"-"+Math.round(+x.savings)+"%",pct:+x.steamRatingPercent||0,img:+x.steamAppID?cdn(+x.steamAppID):x.thumb,url:"https://www.cheapshark.com/redirect?dealID="+x.dealID}});
- if(items.length){S.deals=items;S.next=null;S.updated=new Date().toISOString();S.demo=false;S.cs=true}
+ const [st,ep]=await Promise.all([al("storeID=1&onSale=1&pageSize=60"),al("storeID=25&onSale=1&pageSize=60").catch(()=>[])]);
+ const items=[...ep,...st].filter(x=>+x.normalPrice>0).map(x=>{const free=+x.salePrice==0;return {name:x.title,store:x.storeID=="25"?"Epic Games":"Steam",cur:"USD",old:+x.normalPrice,new:+x.salePrice,deal:free?"free":"-"+Math.round(+x.savings)+"%",pct:+x.steamRatingPercent||0,img:+x.steamAppID?cdn(+x.steamAppID):x.thumb,url:"https://www.cheapshark.com/redirect?dealID="+x.dealID}});
+ if(items.length){S.deals=items;S.next=null;S.updated=new Date().toISOString();S.cs=true}
 }
-const loadDeals=()=>fetch("deals.json",{cache:"no-store"}).then(r=>r.ok?r.json():null).catch(()=>null).then(j=>{if(!j?.items?.length)return canli();S.deals=j.items;S.next=j.next;S.updated=j.updated;S.demo=false;S.cs=false}).catch(()=>{}).finally(()=>{S.loading=false;if(page()=="firsat"){document.activeElement?.id=="q"?results():render()}else if(page()=="takvim")render()});
+const loadDeals=()=>fetch("deals.json",{cache:"no-store"}).then(r=>r.ok?r.json():null).catch(()=>null).then(j=>{if(!j?.items?.length)return canli();S.deals=j.items;S.next=j.next;S.upcoming=j.upcoming;S.updated=j.updated;S.cs=false}).catch(()=>{}).finally(()=>{S.loading=false;if(page()=="firsat"){document.activeElement?.id=="q"?results():render()}else if(page()=="takvim")render()});
 loadDeals();setInterval(loadDeals,600000);
 
 addEventListener("hashchange",cekKapat);
