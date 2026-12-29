@@ -1,4 +1,4 @@
-import json, time, urllib.request, datetime as dt
+import json, re, time, urllib.request, datetime as dt
 
 def get(url):
     req = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0"})
@@ -42,6 +42,27 @@ def epic_next():
          for o in gr["promotionalOffers"] if o["discountSetting"]["discountPercentage"] == 0]
     return min(c, key=lambda x: x["starts"]) if c else None
 
+def metin(html):
+    return " ".join(re.sub(r"<[^>]+>", " ", html or "").split())[:400]
+
+def gecmis_ekle(items):
+    """Fiyatları gecmis.json içinde biriktirir; yalnızca değişince yeni kayıt ekler."""
+    try:
+        with open("gecmis.json", encoding="utf-8") as f:
+            g = json.load(f)
+    except FileNotFoundError:
+        g = {}
+    bugun = dt.date.today().isoformat()
+    for x in items:
+        if x["deal"] == "free":
+            continue
+        h = g.setdefault(x["url"], [[bugun, x["old"]]])
+        if h[-1][1] != x["new"]:
+            h.append([bugun, x["new"]])
+        x["history"] = h[-60:]
+    with open("gecmis.json", "w", encoding="utf-8") as f:
+        json.dump(g, f, separators=(",", ":"))
+
 def enrich(items):
     """Steam oyunlarına Türkçe dil, co-op ve olumlu yorum yüzdesi ekler."""
     for x in items:
@@ -51,6 +72,10 @@ def enrich(items):
         try:
             info = get(f"https://store.steampowered.com/api/appdetails?appids={appid}&cc=tr&l=english")[appid]["data"]
             x["tr"] = "Turkish" in info.get("supported_languages", "")
+            x["publisher"] = ", ".join(info.get("publishers", []))
+            req = info.get("pc_requirements") or {}
+            if isinstance(req, dict):
+                x["min"], x["rec"] = metin(req.get("minimum")), metin(req.get("recommended"))
             x["coop"] = any(c["id"] in (9, 38, 39) for c in info.get("categories", []))
             r = get(f"https://store.steampowered.com/appreviews/{appid}?json=1&language=all&purchase_type=all&num_per_page=0")["query_summary"]
             if r.get("total_reviews"):
@@ -75,6 +100,7 @@ if not items:
     raise SystemExit("Hiç fırsat alınamadı, eski liste korunuyor.")
 
 enrich(items)
+gecmis_ekle(items)
 
 with open("deals.json", "w", encoding="utf-8") as f:
     json.dump({"updated": dt.datetime.now(dt.timezone.utc).isoformat(), "items": items, "next": nxt}, f, ensure_ascii=False, indent=1)
