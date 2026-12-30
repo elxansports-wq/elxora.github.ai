@@ -393,7 +393,7 @@ async function siparis(){
    body:JSON.stringify({_subject:"Oyun siparişi: "+o,email:e,Oyun:o,Mağaza:"Steam",Not:$("#sn").value,"Hizmet bedeli":"2 USD + oyunun güncel fiyatı"})});
   if(!r.ok||String((await r.json()).success)!="true")throw 0;
   m.textContent="✅ Siparişiniz listeye alındı.";$("#so").value=$("#sn").value="";
- }catch(x){m.textContent="Sipariş gönderilemedi. Lütfen "+MAIL+" adresine e-posta yaz."}
+ }catch(x){m.innerHTML=`Form gönderilemedi. <a class="btn" target="_blank" rel="noopener" href="https://mail.google.com/mail/?view=cm&fs=1&to=${MAIL}&su=${encodeURIComponent("Oyun siparişi: "+o)}&body=${encodeURIComponent("Oyun: "+o+"\nE-posta: "+e+"\nNot: "+$("#sn").value)}">Gmail ile gönder</a>`}
  gonderiliyor=false;
 }
 function fiyat(){return `
@@ -466,7 +466,7 @@ function topluluk(){
 /* ===== YASAL SAYFALAR ===== */
 const text=(h,b)=>()=>`<h1>${h}</h1><div class="box" style="margin-top:12px">${b}</div>`;
 const PAGES={firsat,oyunlar,elxo,takvim,fiyat,topluluk,
- gizlilik:text("Gizlilik politikası",`Google ile giriş isteğe bağlıdır; giriş yaparsan adın, e-postan ve fotoğrafın yalnızca tarayıcında saklanır. Takip listen, oyların ve paylaşımların yalnızca tarayıcında saklanır. Yapay zeka sunucusu bağlandığında Elxo’ya yazdıkların cevap üretmek için oraya gönderilir. Fiyat alarmı kurarsan e-postan, oyun adı ve hedef fiyatın FormSubmit ile bize iletilir. Kapak görselleri mağaza sunucularından yüklenir.`),
+ gizlilik:text("Gizlilik politikası",`E-posta ve şifreyle girişte bilgilerin Google Firebase’e iletilir; şifren bu sitede saklanmaz. Google ile giriş isteğe bağlıdır; giriş yaparsan adın, e-postan ve fotoğrafın yalnızca tarayıcında saklanır. Takip listen, oyların ve paylaşımların yalnızca tarayıcında saklanır. Yapay zeka sunucusu bağlandığında Elxo’ya yazdıkların cevap üretmek için oraya gönderilir. Fiyat alarmı kurarsan e-postan, oyun adı ve hedef fiyatın FormSubmit ile bize iletilir. Kapak görselleri mağaza sunucularından yüklenir.`),
  yasal:text("Yasal bilgiler",`Oyun adları ve görselleri sahiplerine aittir. Elxora’nın Steam, Valve veya Epic Games ile resmi bağlantısı yoktur. Fiyat ve tarihler değişebilir; satın almadan önce mağazadan kontrol et. TL tutarları tahminidir; banka kuru ve vergiler farklı olabilir. Kur: <a href="https://www.exchangerate-api.com">Rates By Exchange Rate API</a>. Veri kaynakları: <a href="https://github.com/leinstay/steamdb">leinstay/steamdb (GPL-3.0)</a>, <a href="https://github.com/Carapacik/steam-apps">Carapacik/steam-apps</a>, <a href="https://github.com/jsnli/steamappidlist">jsnli/steamappidlist</a>, <a href="https://www.cheapshark.com">CheapShark</a>.`),
  geribildirim:text("Geri bildirim",`<p>Hata veya önerini bize yaz.</p><button data-mail>E-posta gönder</button>`),
  iletisim:text("İletişim / geri bildirim",`<button data-mail>E-posta gönder</button>`)};
@@ -684,5 +684,66 @@ const h=decodeURIComponent(location.hash);if(h.startsWith("#oyun/")){let k=0;con
 nav#nav{grid-column:1/-1!important;order:3!important;flex-wrap:wrap;justify-content:center;overflow:visible}
 @media(max-width:480px){.logo img{width:96px}.acts{gap:4px}.acts select{max-width:70px;padding:6px 2px}.acts button{padding:6px 8px}}
 </style>
+<style>.ik{width:1.15em;height:1.15em;vertical-align:-.22em;display:inline-block;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:none}.ik.dolu{fill:currentColor}</style>
+<script>
+/* Elxora ikon seti: sayfadaki emojileri kendi çizgi ikonlarımızla değiştirir */
+(()=>{
+const P={zil:"M6 9a6 6 0 0 1 12 0c0 6 2 7 2 8H4c0-1 2-2 2-8M10 20a2 2 0 0 0 4 0",hediye:"M4 11h16v9H4zM3 7h18v4H3zM12 7v13M12 7C9 7 7 6 7 4.5S10 2 12 7c2-5 5-4 5-2.5S15 7 12 7",yildiz:"m12 3 2.7 5.6 6.1.8-4.5 4.2 1.1 6-5.4-2.9-5.4 2.9 1.1-6L3.2 9.4l6.1-.8z",bot:"M5 8h14v11H5zM12 8V4M9 13h.01M15 13h.01M9 16h6M2 12v3M22 12v3",kapat:"M6 6l12 12M18 6 6 18",ates:"M12 3c1 4 6 6 6 11a6 6 0 0 1-12 0c0-3 2-4 2-7 2 1 3 3 3 4 1-2 2-5 1-8",arti:"M12 5v14M5 12h14",yorum:"M4 5h16v11H9l-5 4z",tik:"m4 12 5 5L20 6",kisi:"M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8M4 21c0-4 4-6 8-6s8 2 8 6",begen:"M7 11v9H4v-9zM7 11l4-8c2 0 3 1 2 4l-1 3h7l-2 10H7",oyun:"M7 8h10a5 5 0 0 1 4 9c-2 2-4-2-5-2H8c-1 0-3 4-5 2a5 5 0 0 1 4-9M8 10v4M6 12h4M16 11h.01M17 13h.01",bag:"M10 14a4 4 0 0 0 6 0l3-3a4 4 0 0 0-6-6l-1 1M14 10a4 4 0 0 0-6 0l-3 3a4 4 0 0 0 6 6l1-1",takvim:"M4 6h16v14H4zM4 10h16M8 3v5M16 3v5",sepet:"M3 4h3l2 11h10l2-8H7M9 20h.01M17 20h.01",ok:"M4 12h15M13 6l6 6-6 6",kitap:"M6 3h13v18H6a2 2 0 0 1 0-4h13M6 3a2 2 0 0 0-2 2v14",isaret:"M6 3h12v18l-6-4-6 4z",ucak:"M21 3 3 10l7 3 3 8zM10 13l5-5",kulak:"M4 18v-5a8 8 0 0 1 16 0v5M4 14h3v6H4zM17 14h3v6h-3z",agac:"m12 3 6 8h-3l5 7H4l5-7H6zM12 18v3",kar:"M12 3v18M4 7l16 10M20 7 4 17",ampul:"M9 18h6M10 21h4M8 14a6 6 0 1 1 8 0l-1 2H9z",ayar:"M12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6M12 3v3M12 18v3M3 12h3M18 12h3M6 6l2 2M16 16l2 2M6 18l2-2M16 8l2-2",kupa:"M7 4h10v5a5 5 0 0 1-10 0zM7 6H4c0 3 1 4 3 4M17 6h3c0 3-1 4-3 4M12 14v5M8 20h8",duyuru:"M4 10v4h4l10 5V5L8 10zM8 14l1 6h3"};
+const M={"🔔":"zil","🎁":"hediye","☆":"yildiz","⭐":"yildiz","★":"yildiz","🤖":"bot","✕":"kapat","🔥":"ates","＋":"arti","💬":"yorum","✓":"tik","✅":"tik","👤":"kisi","👥":"kisi","👍":"begen","🎮":"oyun","🔗":"bag","📅":"takvim","🛒":"sepet","➤":"ok","📓":"kitap","🔖":"isaret","✈":"ucak","🎧":"kulak","🎄":"agac","❄":"kar","💡":"ampul","⚙":"ayar","🏆":"kupa","📣":"duyuru"};
+const R=new RegExp("(🇹🇷|"+Object.keys(M).join("|")+")\\uFE0F?","u");
+const ikon=e=>{const s=document.createElementNS("http://www.w3.org/2000/svg","svg");s.setAttribute("viewBox","0 0 24 24");s.setAttribute("class","ik"+(e=="★"?" dolu":""));s.setAttribute("aria-label",M[e]);s.setAttribute("role","img");s.innerHTML=`<path d="${P[M[e]]}"/>`;return s};
+const degis=n=>{if(!n.parentNode||n.parentNode.closest("script,style,option,textarea,svg"))return;let m;
+ while((m=R.exec(n.nodeValue))){const kalan=n.splitText(m.index);kalan.nodeValue=kalan.nodeValue.slice(m[0].length);if(M[m[1]])kalan.before(ikon(m[1]));n=kalan}};
+const tara=k=>{if(k.nodeType==3)return degis(k);if(k.nodeType!=1)return;const w=document.createTreeWalker(k,4),l=[];while(w.nextNode())l.push(w.currentNode);l.forEach(degis)};
+new MutationObserver(r=>r.forEach(x=>x.type=="characterData"?degis(x.target):x.addedNodes.forEach(tara))).observe(document.body,{subtree:true,childList:true,characterData:true});
+tara(document.body);
+})();
+</script>
+<style>.iste{display:grid;gap:18px}@media(min-width:1000px){.iste{grid-template-columns:1fr 1fr}}.iste .form{border-color:var(--p)}.iste input:not([type=radio]){width:100%}.tablo{overflow-x:auto}.tablo table{width:100%;border-collapse:collapse;font-size:13px}.tablo td,.tablo th{padding:8px;text-align:left;border-bottom:1px solid var(--line)}</style>
+<script>
+(()=>{
+let T=[];
+const onizle=q=>{const d=q.length>2&&live().find(x=>low(x.name).includes(low(q)));return d?`<div class="box row between">${d.img?`<img src="${web(d.img)}" alt="" width="90">`:""}<span><b>${esc(d.name)}</b><br><span class="mute">${esc(d.store)}</span></span><span>Güncel fiyat <b>${off(d)==100?"Bedava":d.new?money(d.new,d.cur):"mağazada"}</b><br>+ 2$ hizmet bedeli</span></div>`:""};
+PAGES.fiyat=()=>`<div class="box mor stack"><h1>İstediğin oyunu talep et</h1><span>Önce talep gönder, onaylanınca öde. Ücret: <b>oyunun güncel fiyatı + 2$ hizmet bedeli</b>.</span><div class="row"><span class="tag g">✓ Ön ödeme yok</span><span class="tag">Fiyatı onaylamadan ücret ödemezsin</span></div></div>
+<div class="iste" style="margin-top:14px"><section class="box form stack"><h2>🎮 Oyun Talebi Oluştur</h2>
+<label for="so"><b>Adım 1: İstediğin oyunun adı</b></label><input id="so" maxlength="100" placeholder="Örn: Elden Ring, Black Myth: Wukong"><div id="on"></div>
+<b>Adım 2: Platform seçimi</b><div class="row"><label class="btn"><input type="radio" checked> Steam</label>${["Epic Games","EA / Ubisoft","Xbox / PC"].map(p=>`<label class="btn mute"><input type="radio" disabled> ${p}<br><small>Şimdilik yok</small></label>`).join("")}</div>
+<label for="se"><b>Adım 3: İletişim bilgin</b><br><span class="mute">Telegram kullanıcı adın (@ile) veya e-posta adresin</span></label><input id="se" maxlength="120" value="${esc(store.get("user",null)?.email||"")}" placeholder="@kullaniciadi">
+<input id="sn" maxlength="300" placeholder="Not (isteğe bağlı)"><button class="ai" data-iste>Oyun İsteği Gönder (onay sonrası ödeme)</button><p id="sm" role="status"></p>
+<span class="mute">Bilgilerin FormSubmit hizmetiyle bize iletilir. Kart bilgisi veya hesap şifresi asla istemeyiz.</span></section>
+<section class="stack"><h2>Nasıl Çalışır?</h2><div class="box stack">${[["İstediğin oyunu yaz","Ön ödeme yapmadan oyun adını ve iletişim bilgini bırak."],["Kontrol edip onaylayalım","Uygunsa toplam fiyatı ve ödeme bilgisini sana iletiriz."],["Öde ve oyunu al","Ödemeyi tamamla, oyunun teslim edilsin."]].map(([a,b],i)=>`<div><b>${i+1}. ${a}</b><br><span class="mute">${b}</span></div>`).join("")}</div>
+<div class="box stack tablo"><h3>Son Teslim Edilen İstekler</h3>${T.length?`<table><tr><th>Oyun</th><th>Platform</th><th>Alıcı</th><th>Tarih</th></tr>${T.slice(0,5).map(t=>`<tr><td>${esc(t.oyun)}</td><td>${esc(t.platform)}</td><td>${esc(t.alici)}</td><td>${esc(t.tarih)}</td></tr>`).join("")}</table>`:'<span class="mute">İlk teslimatlar burada görünecek.</span>'}</div></section></div>`;
+let gidiyor=false;
+siparis=async()=>{const o=$("#so").value.trim(),c=$("#se").value.trim(),n=$("#sn").value,m=$("#sm");
+ if(!o){m.textContent="Önce oyunun adını yaz.";return}
+ if(!/^(@\w{5,32}|\S+@\S+\.\S+)$/.test(c)){m.textContent="Geçerli bir Telegram adı (@ile) veya e-posta yaz.";return}
+ if(gidiyor)return;gidiyor=true;m.textContent="Gönderiliyor…";
+ try{const r=await fetch("https://formsubmit.co/ajax/"+MAIL,{method:"POST",headers:{"Content-Type":"application/json",Accept:"application/json"},body:JSON.stringify({_subject:"Oyun siparişi: "+o,"İletişim":c,Oyun:o,"Mağaza":"Steam",Not:n,"Ücret":"Oyunun güncel fiyatı + 2 USD"})});
+  if(!r.ok||String((await r.json()).success)!="true")throw 0;m.textContent="✅ Talebin alındı.";$("#so").value=$("#sn").value="";$("#on").innerHTML=""}
+ catch(x){m.innerHTML=`Form gönderilemedi. <a class="btn" target="_blank" rel="noopener" href="https://mail.google.com/mail/?view=cm&fs=1&to=${MAIL}&su=${encodeURIComponent("Oyun siparişi: "+o)}&body=${encodeURIComponent("Oyun: "+o+"\nİletişim: "+c+"\nNot: "+n)}">Gmail ile gönder</a>`}
+ gidiyor=false};
+addEventListener("click",e=>{if(e.target.closest("[data-iste]"))siparis()});
+addEventListener("input",e=>{if(e.target.id=="so")$("#on").innerHTML=onizle(e.target.value.trim())});
+fetch("teslimler.json",{cache:"no-store"}).then(r=>r.ok?r.json():[]).then(j=>{T=j;if(page()=="fiyat"&&!$("#so").value)render()}).catch(()=>{});
+if(page()=="fiyat")render();
+})();
+</script>
+<script>
+/* E-posta + şifre girişi (Firebase Authentication). Şifre sitede saklanmaz. */
+(()=>{
+const FIREBASE_KEY=""; // Firebase → Proje ayarları → Web API anahtarı
+const api=async(yol,veri)=>{const r=await fetch(`https://identitytoolkit.googleapis.com/v1/accounts:${yol}?key=${FIREBASE_KEY}`,{method:"POST",headers:{"Content-Type":"application/json","X-Firebase-Locale":"tr"},body:JSON.stringify(veri)}),j=await r.json();if(!r.ok)throw j.error?.message||"";return j};
+const HATA={EMAIL_EXISTS:"Bu e-posta zaten kayıtlı.",INVALID_LOGIN_CREDENTIALS:"E-posta veya şifre hatalı.",INVALID_EMAIL:"E-posta adresi geçersiz.",WEAK_PASSWORD:"Şifre en az 6 karakter olmalı.",TOO_MANY_ATTEMPTS_TRY_LATER:"Çok fazla deneme. Biraz sonra tekrar dene."};
+const eski=profile;
+profile=()=>{eski();if(store.get("user",null))return;
+ $("#dlg").firstElementChild.insertAdjacentHTML("afterbegin",`<form id="gf" class="stack"><h2>E-posta ile giriş</h2>${FIREBASE_KEY?"":'<p class="mute">E-posta girişi henüz açık değil.</p>'}<input id="ge" type="email" required autocomplete="email" placeholder="E-posta"><input id="gs" type="password" required minlength="6" autocomplete="current-password" placeholder="Şifre (en az 6 karakter)"><button class="ai" value="signInWithPassword">Giriş yap</button><button value="signUp">Hesap oluştur</button><button type="button" id="gu">Şifremi unuttum</button><p id="gm" role="status"></p></form>`)};
+const calis=async is=>{const m=$("#gm");if(!FIREBASE_KEY){m.textContent="E-posta girişi henüz açık değil.";return}m.textContent="Bekle…";try{await is(m)}catch(x){m.textContent=HATA[String(x).split(" ")[0]]||"İşlem yapılamadı."}};
+addEventListener("submit",e=>{if(e.target.id!="gf")return;e.preventDefault();const yol=e.submitter?.value||"signInWithPassword",email=$("#ge").value.trim(),password=$("#gs").value;
+ calis(async()=>{const j=await api(yol,{email,password,returnSecureToken:true});if(yol=="signUp")await api("sendOobCode",{requestType:"VERIFY_EMAIL",idToken:j.idToken}).catch(()=>{});
+  store.set("user",{name:email.split("@")[0],email,pic:""});profilIkon();profile();toast(yol=="signUp"?"Hesabın açıldı. Doğrulama e-postasına bak.":"Hoş geldin!")})});
+addEventListener("click",e=>{if(!e.target.closest("#gu"))return;const email=$("#ge").value.trim();
+ calis(async m=>{if(!email){m.textContent="Önce e-posta adresini yaz.";return}await api("sendOobCode",{requestType:"PASSWORD_RESET",email});m.textContent="Adres kayıtlıysa sıfırlama e-postası gönderildi."})});
+})();
+</script>
 </body>
 </html>
